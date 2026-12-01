@@ -1,0 +1,28 @@
+# AlgoDAG.jl
+
+Julia package for competitive programming (AoC-style): define a DAG of alternative implementations, verify they agree, benchmark each edge, pick the fastest path with DP, persist it, and execute it with zero runtime overhead.
+
+The repo is currently empty; `ROADMAP.md` is the build plan. Source of truth for design: the implementation guide the user supplied (state-aware nodes, function barriers, `CompiledPlan`).
+
+## Architecture
+
+- **State-aware nodes**: a node is `(logical_quantity, data_representation)`, not just a value. Keep `:vecs` (unsorted) and `:sorted_vecs` (sorted) as *separate* nodes — collapsing them breaks DP optimal substructure and prevents downstream zero-allocation edges (e.g. two-pointer part 2).
+- **Layout**: `src/AlgoDAG.jl` (exports), `src/graph.jl` (Node/Edge/`ChoiceDAG` + `add_edge!`), `src/tune.jl` (verify, time, DP, TOML save), `src/compile.jl` (`CompiledPlan` load/execute), `test/runtests.jl`, `examples/day00.jl`, `plans/`, `data/`.
+- **Deps**: Chairmarks, Graphs, Preferences (optional), TOML + Test (stdlib). Manage with `Pkg`, never hand-edit manifests.
+
+## Commands
+
+- Setup: `julia --project -e 'using Pkg; Pkg.instantiate()'`
+- Tests: `julia --project -e 'using Pkg; Pkg.test()'`
+- Tune then run: `julia --project examples/day00.jl --tune` (writes `plans/day00_part{1,2}.toml`), then `julia --project examples/day00.jl`
+- Always run with `--project`.
+
+## Non-obvious rules (easy to get wrong)
+
+- **Benchmark through a function barrier.** `ChoiceEdge.fn` is an abstract `Function`; calling it directly in a generic loop adds dynamic dispatch to the timing. Use `measure_edge(fn::F, x::X; ...) where {F,X}`. `Chairmarks.@b` `.time` is the minimum observed time in seconds.
+- **`mutates=true` edges**: `deepcopy` the input before every eval and use `evals=1`, or you benchmark already-processed data. Sub-30µs mutating edges are noisy — prefer non-mutating edges, but keep the `mutates` flag accurate and test it.
+- **Zero overhead = concrete `CompiledPlan{Tuple}`** unrolled with `@inline _run_plan(Base.tail(funcs), first(funcs)(x))`, bound to a `const`. Never loop over `Vector{Function}` — that dispatches and allocates on every step.
+- **Edge IDs must be unique** — plans serialize by `EdgeId`. Reject duplicates in `add_edge!`.
+- **Acyclic invariant**: check `Graphs.is_cyclic`; when tuning one target, restrict to nodes reachable from `start` that can reach `target` so unrelated branches aren't measured.
+- **Verification contract**: every alternative reaching the same node must produce equal output on `test_input`; on disagreement throw an error naming the offending edge id. Final plan must match manual composition with 0 extra allocations under `@b`.
+- Day-1 data files (`data/day00*.txt`) are inputs, not generated — they must exist before tuning.
