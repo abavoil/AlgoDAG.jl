@@ -28,7 +28,7 @@ Julia package for turning a DAG of alternative implementations into a verified, 
 
 - **State-aware nodes**: a node is `(value, representation)`. Keep `:pairs` (unsorted) and `:sorted` separate — collapsing them breaks DP optimal substructure.
 - **Layout**: `src/AlgoDAG.jl` (exports), `src/graph.jl`, `src/equivalence.jl`, `src/tune.jl`, `src/compile.jl`, `test/runtests.jl`, `example1/`, `examples/`, `plans/`, `data/`.
-- **Deps**: Chairmarks, Graphs, Preferences (unused), TOML + Test (stdlib). Manage with `Pkg`; never hand-edit manifests. Test extras: Aqua, JET, JuliaFormatter.
+- **Deps**: Chairmarks, Graphs, Preferences (unused), TOML + Test (stdlib). Manage with `Pkg`; never hand-edit manifests. `Manifest.toml` is gitignored — `Pkg` resolves per Julia version. Test extras: Aqua, JET, JuliaFormatter.
 
 ## Hard boundaries
 

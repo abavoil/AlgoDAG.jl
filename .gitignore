@@ -7,3 +7,6 @@ build/
 /docs/build/
 /docs/node_modules/
 /docs/package-lock.json
+
+/Manifest.toml
+/docs/Manifest.toml
