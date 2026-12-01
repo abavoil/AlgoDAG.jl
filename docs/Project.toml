@@ -1,0 +1,7 @@
+[deps]
+AlgoDAG = "4d6efa0c-e354-49a8-b8a8-e28003a14006"
+Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
+DocumenterVitepress = "4710194d-e776-4893-9690-8d956a29c365"
+
+[sources]
+AlgoDAG = {path = ".."}

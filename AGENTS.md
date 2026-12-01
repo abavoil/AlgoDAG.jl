@@ -2,7 +2,11 @@
 
 Julia package for competitive programming (AoC-style): define a DAG of alternative implementations, verify they agree, benchmark each edge, pick the fastest path with DP, persist it, and execute it with zero runtime overhead.
 
-The repo is currently empty; `ROADMAP.md` is the build plan. Source of truth for design: the implementation guide the user supplied (state-aware nodes, function barriers, `CompiledPlan`).
+`ROADMAP.md` is the build plan. Source of truth for design: the implementation guide the user supplied (state-aware nodes, function barriers, `CompiledPlan`).
+
+## Repo
+
+- Working tree: `/Users/abavoil/git/AlgoDAG.jl`, branch `main`. Private remote `origin` → `https://github.com/abavoil/AlgoDAG.jl`.
 
 ## Architecture
 
@@ -15,7 +19,13 @@ The repo is currently empty; `ROADMAP.md` is the build plan. Source of truth for
 - Setup: `julia --project -e 'using Pkg; Pkg.instantiate()'`
 - Tests: `julia --project -e 'using Pkg; Pkg.test()'`
 - Tune then run: `julia --project examples/day00.jl --tune` (writes `plans/day00_part{1,2}.toml`), then `julia --project examples/day00.jl`
+- Docs: `julia --project=docs docs/make.jl` → `docs/build/1` (DocumenterVitepress; npm handled automatically).
 - Always run with `--project`.
+
+## Tooling gotchas
+
+- Julia 1.13 stores path deps in a `[sources]` section, not as a `{path=...}` table inside `[deps]` — the latter fails with a UUID conversion error (`docs/Project.toml` uses `[sources]`).
+- `Aqua`, `JET`, `JuliaFormatter` and `Test` are test-only extras, so a plain `julia --project` cannot `using JuliaFormatter`; activate a temp env or `Pkg.add("JuliaFormatter")` before formatting.
 
 ## Non-obvious rules (easy to get wrong)
 
