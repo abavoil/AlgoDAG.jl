@@ -34,7 +34,7 @@ function write_data(
 end
 
 if abspath(PROGRAM_FILE) == @__FILE__
-    write_data(@__DIR__)
+    write_data(joinpath(@__DIR__, "data"))
 end
 
 end # module Example1Data

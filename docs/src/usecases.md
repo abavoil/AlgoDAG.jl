@@ -21,13 +21,8 @@ These are the jobs the API is designed around. Each story ends with the API surf
 - *"Re-tune our own internals on every release and bake the winner."* → `scripts/self_tune.jl`, `Makefile`, `scripts/release.sh`.
 - *"Validate before benchmarking and keep diagnostics out of the dependency list."* → verification gates, `JET.@test_opt` in tests, opt-in profiling scripts.
 
-## What the API must provide
+## API summary
 
-1. A small declarative graph API with unique edge ids and an acyclic invariant.
-2. Verification on supplied inputs before any timing, with actionable errors.
-3. A structured result plus a human-readable view of the same data.
-4. A saved plan that can be reloaded and executed without dispatch or allocation overhead.
-5. Time and memory metrics, with Pareto choices and fastest as the default.
-6. A documented equivalence relation so "same value" is a guarantee, not an assumption.
+See [Home](index.md#what-the-api-provides) for the six capabilities these stories ask for, stated as what the package provides today.
 
-Runnable examples: `examples/mixed_precision.jl` (Float32/Float64 kernels with tolerance and type-drift warnings) and `examples/self_tuning.jl` (an application tuning its own hot helper). See [Guarantees](guarantees.md) for the equality contract.
+Runnable examples: [Day 1](example_day00.md), [full showcase](example_example1.md), [mixed precision](example_mixed_precision.md) and [self tuning](example_self_tuning.md). See [Guarantees](guarantees.md) for the equality contract.

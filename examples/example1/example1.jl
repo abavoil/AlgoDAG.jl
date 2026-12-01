@@ -300,8 +300,8 @@ add_edge!(dag, :p2_sorted_scan, :sorted, :part2, p2_sorted_scan)
 add_edge!(dag, :counts_right, :pairs, :left_counts, counts_right)
 add_edge!(dag, :p2_left_counts, :left_counts, :part2, p2_left_counts)
 
-test_lines = readlines(joinpath(@__DIR__, "data_test.txt"))
-real_lines = readlines(joinpath(@__DIR__, "data.txt"))
+test_lines = readlines(joinpath(@__DIR__, "data", "data_test.txt"))
+real_lines = readlines(joinpath(@__DIR__, "data", "data.txt"))
 
 b1 = @b beginner_part1($real_lines)
 b2 = @b beginner_part2($real_lines)
@@ -314,12 +314,12 @@ display(b1)
 display(b2)
 
 println("\n=== Iteration 2: tuning ", length(dag.edges), " alternative edges ===")
-mkpath(joinpath(@__DIR__, "..", "plans"))
+mkpath(joinpath(@__DIR__, "plans"))
 res1 = AlgoDAG.tune!(
     dag,
     :part1,
     real_lines;
-    plan_path = joinpath(@__DIR__, "..", "plans", "example1_part1.toml"),
+    plan_path = joinpath(@__DIR__, "plans", "example1_part1.toml"),
     test_input = test_lines,
     expected_test = 11,
     seconds_per_edge = 0.01,
@@ -328,7 +328,7 @@ res2 = AlgoDAG.tune!(
     dag,
     :part2,
     real_lines;
-    plan_path = joinpath(@__DIR__, "..", "plans", "example1_part2.toml"),
+    plan_path = joinpath(@__DIR__, "plans", "example1_part2.toml"),
     test_input = test_lines,
     expected_test = 13,
     seconds_per_edge = 0.01,
@@ -370,10 +370,8 @@ for (k, p) in enumerate(res2.pareto)
     )
 end
 
-const PLAN1 =
-    AlgoDAG.load_plan(dag, joinpath(@__DIR__, "..", "plans", "example1_part1.toml"))
-const PLAN2 =
-    AlgoDAG.load_plan(dag, joinpath(@__DIR__, "..", "plans", "example1_part2.toml"))
+const PLAN1 = AlgoDAG.load_plan(dag, joinpath(@__DIR__, "plans", "example1_part1.toml"))
+const PLAN2 = AlgoDAG.load_plan(dag, joinpath(@__DIR__, "plans", "example1_part2.toml"))
 @test PLAN1(test_lines) == 11
 @test PLAN2(test_lines) == 13
 @test PLAN1(real_lines) == beginner_part1(real_lines)

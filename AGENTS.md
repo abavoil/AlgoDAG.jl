@@ -1,13 +1,13 @@
 # AlgoDAG.jl
 
-Julia package for turning a DAG of alternative implementations into a verified, benchmarked, zero-overhead execution plan. Docs: <https://abavoil.github.io/AlgoDAG.jl/dev/>.
+Julia package for turning a DAG of alternative implementations into a verified, benchmarked, zero-overhead execution plan. Docs: <https://abavoil.github.io/AlgoDAG.jl/>.
 
 ## Commands
 
 - Setup: `julia --project=. -e 'using Pkg; Pkg.instantiate()'`
 - Tests: `julia --project=. -e 'using Pkg; Pkg.test()'`
 - All gates + self-tuning: `make check`
-- Example: `julia --project=. example1/example1.jl`
+- Example: `julia --project=. examples/example1/example1.jl`
 - Docs: `julia --project=docs docs/make.jl` → `docs/build/1`
 - Release: `make release VERSION=x.y.z`
 - Always run with `--project`.
@@ -27,7 +27,7 @@ Julia package for turning a DAG of alternative implementations into a verified, 
 ## Architecture
 
 - **State-aware nodes**: a node is `(value, representation)`. Keep `:pairs` (unsorted) and `:sorted` separate — collapsing them breaks DP optimal substructure.
-- **Layout**: `src/AlgoDAG.jl` (exports), `src/graph.jl`, `src/equivalence.jl`, `src/tune.jl`, `src/compile.jl`, `test/runtests.jl`, `example1/`, `examples/`, `plans/`, `data/`.
+- **Layout**: `src/AlgoDAG.jl` (exports), `src/graph.jl`, `src/equivalence.jl`, `src/tune.jl`, `src/compile.jl`, `test/runtests.jl`, `examples/<name>/` (one folder per example, with its own `data/` and `plans/`), `scripts/plans/`. See `examples/README.md`.
 - **Deps**: Chairmarks, Graphs, Preferences (unused), TOML + Test (stdlib). Manage with `Pkg`; never hand-edit manifests. `Manifest.toml` is gitignored — `Pkg` resolves per Julia version. Test extras: Aqua, JET, JuliaFormatter.
 
 ## Hard boundaries

@@ -1,6 +1,6 @@
 start = "ids"
 edges = ["count_vec", "score"]
-estimated_total_seconds = 6.956081006378456e-5
+estimated_total_seconds = 7.010176018704074e-5
 target = "score"
 
 [edge_allocations]
@@ -11,15 +11,15 @@ count_vec = 2
 sort_ids = 4
 
 [edge_timings]
-count_rle = 0.000110334
-score = 1.8810063784549965e-8
-count_dict = 0.001244791
-count_vec = 6.9542e-5
-sort_ids = 0.000151917
+count_rle = 0.00011058400000000001
+score = 1.8760187040748165e-8
+count_dict = 0.001256917
+count_vec = 7.0083e-5
+sort_ids = 0.000152208
 
 [[pareto]]
 bytes = 576
-time = 6.956081006378456e-5
+time = 7.010176018704074e-5
 edges = ["count_vec", "score"]
 
 [edge_bytes]

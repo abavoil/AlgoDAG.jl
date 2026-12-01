@@ -1,4 +1,4 @@
-.PHONY: test fmt docs example1 mixed-precision self-tuning-example examples self-tune check release
+.PHONY: test fmt docs day00 example1 mixed-precision self-tuning-example examples self-tune check release
 
 VERSION ?= 0.3.0
 
@@ -6,21 +6,24 @@ test:
 	julia --project=. -e 'using Pkg; Pkg.test()'
 
 fmt:
-	julia -e 'using Pkg; Pkg.activate(; temp=true); Pkg.add("JuliaFormatter"); using JuliaFormatter; format(["src", "test", "examples", "example1", "scripts", "docs/make.jl"]; overwrite=true)'
+	julia -e 'using Pkg; Pkg.activate(; temp=true); Pkg.add("JuliaFormatter"); using JuliaFormatter; format(["src", "test", "examples", "scripts", "docs/make.jl"]; overwrite=true)'
 
 docs:
 	julia --project=docs docs/make.jl
 
+day00:
+	julia --project=. examples/day00/day00.jl --tune
+
 example1:
-	julia --project=. example1/example1.jl
+	julia --project=. examples/example1/example1.jl
 
 mixed-precision:
-	julia --project=. examples/mixed_precision.jl
+	julia --project=. examples/mixed_precision/mixed_precision.jl
 
 self-tuning-example:
-	julia --project=. examples/self_tuning.jl
+	julia --project=. examples/self_tuning/self_tuning.jl
 
-examples: example1 mixed-precision self-tuning-example
+examples: day00 example1 mixed-precision self-tuning-example
 
 self-tune:
 	julia --project=. scripts/self_tune.jl

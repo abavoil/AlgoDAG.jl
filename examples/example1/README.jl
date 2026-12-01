@@ -1,10 +1,10 @@
-# Document file: run `julia --project example1/README.jl` to print this text.
+# Document file: run `julia --project examples/example1/README.jl` to print this text.
 println(raw"""
 example1 — a worked DAG of alternative implementations
 ======================================================
 
 This folder documents a small, complete AlgoDAG.jl example. It mirrors the
-workflow in examples/day00.jl but uses a sorting-and-counting problem so the
+workflow in examples/day00/day00.jl but uses a sorting-and-counting problem so the
 candidate algorithms are easy to read.
 
 1. The naive first iteration (kept on purpose)

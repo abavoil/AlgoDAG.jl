@@ -110,8 +110,8 @@ add_edge!(dag, :p2_naive, :vecs, :part2, p2_naive)
 add_edge!(dag, :p2_dict, :vecs, :part2, p2_dict)
 add_edge!(dag, :p2_twoptr, :sorted_vecs, :part2, p2_two_pointer)
 
-test_lines = readlines("data/day00_test.txt")
-real_lines = readlines("data/day00.txt")
+test_lines = readlines(joinpath(@__DIR__, "data", "day00_test.txt"))
+real_lines = readlines(joinpath(@__DIR__, "data", "day00.txt"))
 
 # --- Mode 1: Tune & Save Optimal Paths ---
 if "--tune" in ARGS
@@ -119,7 +119,7 @@ if "--tune" in ARGS
         dag,
         :part1,
         real_lines;
-        plan_path = "plans/day00_part1.toml",
+        plan_path = joinpath(@__DIR__, "plans", "day00_part1.toml"),
         test_input = test_lines,
         expected_test = 11,
     )
@@ -127,7 +127,7 @@ if "--tune" in ARGS
         dag,
         :part2,
         real_lines;
-        plan_path = "plans/day00_part2.toml",
+        plan_path = joinpath(@__DIR__, "plans", "day00_part2.toml"),
         test_input = test_lines,
         expected_test = 31,
     )
@@ -135,8 +135,8 @@ if "--tune" in ARGS
 end
 
 # --- Mode 2: Load & Execute with Zero Overhead ---
-const SOLVE_P1 = AlgoDAG.load_plan(dag, "plans/day00_part1.toml")
-const SOLVE_P2 = AlgoDAG.load_plan(dag, "plans/day00_part2.toml")
+const SOLVE_P1 = AlgoDAG.load_plan(dag, joinpath(@__DIR__, "plans", "day00_part1.toml"))
+const SOLVE_P2 = AlgoDAG.load_plan(dag, joinpath(@__DIR__, "plans", "day00_part2.toml"))
 
 @test SOLVE_P1(test_lines) == 11
 @test SOLVE_P2(test_lines) == 31

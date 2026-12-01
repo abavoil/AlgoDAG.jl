@@ -1,6 +1,6 @@
 start = "work"
 edges = ["topo_idx", "dp_array", "backtrack"]
-estimated_total_seconds = 2.8545974770642206e-6
+estimated_total_seconds = 2.8364568648167715e-6
 target = "path"
 
 [edge_allocations]
@@ -13,21 +13,21 @@ dp_array = 71
 topo_dfs = 71
 
 [edge_timings]
-topo_graph = 3.1666250000000004e-6
-dp_dict = 2.526e-6
-topo_idx = 5.772247706422019e-8
-backtrack = 5.468750000000001e-7
-backtrack_reverse = 6.632702702702703e-7
-dp_array = 2.25e-6
-topo_dfs = 2.888888888888889e-6
+topo_graph = 3.11975e-6
+dp_dict = 2.3e-6
+topo_idx = 3.729564032697548e-8
+backtrack = 5.45061224489796e-7
+backtrack_reverse = 6.020750000000001e-7
+dp_array = 2.2541e-6
+topo_dfs = 2.99475e-6
 
 [[pareto]]
 bytes = 12864
-time = 2.8545974770642206e-6
+time = 2.8364568648167715e-6
 edges = ["topo_idx", "dp_array", "backtrack"]
 [[pareto]]
 bytes = 11904
-time = 3.1305974770642206e-6
+time = 2.8823568648167714e-6
 edges = ["topo_idx", "dp_dict", "backtrack"]
 
 [edge_bytes]

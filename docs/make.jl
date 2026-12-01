@@ -15,7 +15,11 @@ makedocs(;
     ),
     pages = [
         "Home" => "index.md",
-        "Example" => "example.md",
+        "Examples" => "example.md",
+        "Day 1" => "example_day00.md",
+        "Optimized AoC" => "example_example1.md",
+        "Mixed precision" => "example_mixed_precision.md",
+        "Self tuning" => "example_self_tuning.md",
         "Use cases" => "usecases.md",
         "Guarantees" => "guarantees.md",
         "API" => "api.md",

@@ -93,7 +93,7 @@ real_ids = rand(rng, 1:K, 200_000)
 expected_test = reference(test_ids)
 
 # --- Self-tune: verify alternatives, time them, save the winner + all timings -
-plan_path = joinpath(@__DIR__, "..", "plans", "self_tuning_demo.toml")
+plan_path = joinpath(@__DIR__, "plans", "self_tuning_demo.toml")
 mkpath(dirname(plan_path))
 
 res = AlgoDAG.tune!(

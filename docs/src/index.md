@@ -9,7 +9,18 @@ A Julia package for competitive programming workflows: define a DAG of alternati
 - `tune!` verifies alternatives, times edges with Chairmarks, solves the DAG shortest path, and writes a TOML plan.
 - `CompiledPlan` unrolls the saved function tuple with `Base.tail`, so a `const`-bound plan compiles down to direct composition.
 
-See the [Example](example.md) tab for a complete Advent of Code Day 1 setup.
+See the [Examples](example.md) overview for four worked examples, starting with the Advent of Code Day 1 setup.
+
+## What the API provides
+
+- A small declarative graph API with unique edge ids and an acyclic invariant (`ChoiceDAG`, `add_edge!`).
+- Verification on supplied inputs before any timing, with errors that name the offending edge.
+- A structured `TuneResult` plus a human-readable bottleneck table from `show`.
+- Saved plans reloaded into a concrete `CompiledPlan` that executes without dispatch or allocation overhead.
+- Per-edge time and memory metrics with Pareto choices; the fastest path is the default.
+- A documented semantic-equivalence relation, so "same value" is a guarantee rather than an assumption.
+
+The stories behind these features are on [Use cases](usecases.md); the equality contract is on [Guarantees](guarantees.md).
 
 ## Time vs memory
 
@@ -27,6 +38,6 @@ best_plan(res; criterion=:memory)
 ```bash
 julia --project -e 'using Pkg; Pkg.instantiate()'
 julia --project -e 'using Pkg; Pkg.test()'
-julia --project examples/day00.jl --tune
-julia --project examples/day00.jl
+julia --project examples/day00/day00.jl --tune
+julia --project examples/day00/day00.jl
 ```

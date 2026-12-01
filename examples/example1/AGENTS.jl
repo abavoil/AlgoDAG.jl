@@ -1,4 +1,4 @@
-# Document file: run `julia --project example1/AGENTS.jl` to print this text.
+# Document file: run `julia --project examples/example1/AGENTS.jl` to print this text.
 println(raw"""
 AGENTS.jl — workflow rules for example1/
 ========================================

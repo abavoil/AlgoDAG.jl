@@ -73,7 +73,7 @@ for (tag, node) in ((:f32, :pairs32), (:f64, :pairs64))
     AlgoDAG.add_edge!(dag, Symbol("kahan_", tag), node, :score, score_kahan)
 end
 
-plan_path = joinpath(@__DIR__, "..", "plans", "mixed_precision.toml")
+plan_path = joinpath(@__DIR__, "plans", "mixed_precision.toml")
 mkpath(dirname(plan_path))
 
 # Reference: Float64 Kahan on the test set.

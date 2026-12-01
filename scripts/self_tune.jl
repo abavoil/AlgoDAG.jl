@@ -119,7 +119,7 @@ test_input = (dag = work_dag(3), times = work_times(3))
 real_input = (dag = work_dag(50), times = work_times(50))
 expected_test = [Symbol(:w, i) for i = 1:3]
 
-plan_dir = joinpath(@__DIR__, "..", "plans")
+plan_dir = joinpath(@__DIR__, "plans")
 mkpath(plan_dir)
 plan_path = joinpath(plan_dir, "self_tune.toml")
 

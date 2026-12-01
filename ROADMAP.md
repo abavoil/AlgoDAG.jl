@@ -28,7 +28,7 @@ Some work should return to TODO instead of staying DONE. Each recurring task has
 | Task | I | C | DR | E | Score | Notes |
 |---|---|---|---|---|---|---|
 | Root README quickstart | 2 | 1.0 | 5 | 1 | 10.0 | Commands, example1 walkthrough, link to docs |
-| Verify `examples/day00.jl --tune` after API change | 2 | 1.0 | 5 | 1 | 10.0 | Qualified API calls added; plans not yet generated |
+| Generate and track `examples/day00/plans/*.toml` | 2 | 1.0 | 5 | 1 | 10.0 | `make day00 --tune` writes them; script currently loads unconditionally |
 | Docs build job in CI + PR preview comment | 2 | 1.0 | 5 | 2 | 5.0 | Tests job already runs on 1.10 + latest |
 | Widen JET coverage to saved plans in `example1` | 2 | 0.8 | 5 | 2 | 4.0 | Currently `@test_opt` covers the roundtrip plan |
 | `emit_standalone` helper | 2 | 0.8 | 5 | 2 | 4.0 | Optional per guide |
@@ -75,14 +75,14 @@ Some work should return to TODO instead of staying DONE. Each recurring task has
 
 - **v0.1.0 — working prototype.** `Project.toml` with compat + test extras, `src` module, `ChoiceDAG`/`add_edge!`/`is_acyclic`, `tune!` with verification and structured `TuneResult`, `measure_edge` function barrier, DAG shortest-path DP, TOML persistence, `compile_plan`/`load_plan`, `JET.@test_opt` + Aqua + docstrings. `Pkg.test()` passes 32 tests.
 - **example1 folder.** Deliberately slow beginner first iteration (untyped vectors, bubble sort, O(n²) scan), then a general DAG over `:lines → :pairs → :sorted → {part1, hist_dict/hist_rle} → {part1, part2}` with hand-written mergesort, quicksort, insertion sort, dict and run-length histograms, and three part-1 implementations. Reports the optimal paths and verified answers (11/13 on the fixture).
-- **Regenerated random data.** `data/day00.txt` (200 lines, seed 42) and `example1/data.jl` generating deterministic real/test inputs with an overlapping test fixture.
+- **Regenerated random data.** `examples/day00/data/day00.txt` (200 lines, seed 42) and `examples/example1/data.jl` generating deterministic real/test inputs with an overlapping test fixture.
 - **Docs.** DocumenterVitepress site with a dedicated **Example** tab and a time-vs-memory section; builds to `docs/build/1`.
-- **LLM-facing docs.** `llms.txt` and `DEPS_NOTES.md` (Chairmarks/Graphs/TOML contracts, performance rules, verification gates); `example1/README.jl` and `example1/AGENTS.jl`.
+- **LLM-facing docs.** `llms.txt` and `DEPS_NOTES.md` (Chairmarks/Graphs/TOML contracts, performance rules, verification gates); `examples/example1/README.jl` and `examples/example1/AGENTS.jl`.
 - **Use-case and equivalence design.** `docs/src/usecases.md`, `docs/src/guarantees.md`, and `docs/superpowers/specs/2026-12-01-equivalence-and-usecases-design.md`.
 - **Semantic equivalence implemented.** `src/equivalence.jl` (`semantic_equal`, recursive over arrays/tuples/named tuples/dicts/sets, float tolerance, NaN/missing, Bool≠number); `tune!` gained `equivalent`, `rtol`, `atol`, `type_warning` keywords and errors that name the edge, both values/types and tolerance; edge-case tests added. Strict node-declared representation remains deferred.
-- **Two more examples.** `examples/mixed_precision.jl` (8-edge Float32/Float64 DAG, tolerance-based verification, type warnings, Pareto) and `examples/self_tuning.jl` (application tunes its own frequency counter; documents that verified losers stay in the source file and the TOML records winner + all timings). Both added to `make check`.
+- **Two more examples.** `examples/mixed_precision/` (8-edge Float32/Float64 DAG, tolerance-based verification, type warnings, Pareto) and `examples/self_tuning/` (application tunes its own frequency counter; documents that verified losers stay in the source file and the TOML records winner + all timings). Both added to `make check`.
 - **example1 optimized and showcased.** 17 edges now include in-place sorting (`mutates=true`), an allocation-free sorted scan for part 2, and a no-sort counts path. Winners: `[:parse_manual, :sort_inplace!, :p1_loop]` and `[:parse_manual, :sort_inplace!, :p2_sorted_scan]`; ~461× and ~339× faster than the beginner version with 16 allocations. The script ends with a verified before/after report, and `docs/src/example.md` records the results.
-- **v0.2.0 — self-application.** `scripts/self_tune.jl` tunes AlgoDAG's own topo-sort / DP / backtrack alternatives and saves `plans/self_tune.toml`; winning path is e.g. `[:topo_idx, :dp_array, :backtrack]`. `Makefile` (`make check`) and `scripts/release.sh` re-run self-tuning on every release.
+- **v0.2.0 — self-application.** `scripts/self_tune.jl` tunes AlgoDAG's own topo-sort / DP / backtrack alternatives and saves `scripts/plans/self_tune.toml`; winning path is e.g. `[:topo_idx, :dp_array, :backtrack]`. `Makefile` (`make check`) and `scripts/release.sh` re-run self-tuning on every release.
 - **v0.3.0 — memory + Pareto.** Chairmarks `.allocs`/`.bytes` recorded per edge, Pareto frontier over `(time, bytes)` in `TuneResult` and plan TOML, `best_plan(; criterion=:time|:memory|:pareto)` with fastest as default, and Pareto reporting in `example1`.
 
 ## Acceptance checks

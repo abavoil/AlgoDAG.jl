@@ -30,7 +30,7 @@ end
 Load a TOML plan, validate that its edges chain from `dag.start` to the saved target, and return an executable plan.
 
 ```julia
-const PLAN = load_plan(dag, "plans/day00_part1.toml")
+const PLAN = load_plan(dag, "examples/day00/plans/day00_part1.toml")
 PLAN(lines)
 ```
 """
