@@ -82,7 +82,7 @@ body:
     id: priority
     attributes:
       label: Priority score
-      description: Compute Impact * Confidence * Data Readiness / Effort and write the number here.
+      description: Compute Impact * Confidence * Data Readiness / Effort, write it here, and prefix the issue title with [P<value>].
       placeholder: "3 * 1.0 * 5 / 2 = 7.5"
     validations:
       required: true

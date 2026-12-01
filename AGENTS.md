@@ -32,7 +32,7 @@ Julia package for turning a DAG of alternative implementations into a verified, 
 
 ## Prioritization (AI-RICE)
 
-Every `status:todo` issue is scored; **Priority = Impact × Confidence × Data Readiness / Effort**. Highest score goes first once the gates below pass.
+Every `status:todo` issue is scored; **Priority = Impact × Confidence × Data Readiness / Effort**. Highest score goes first once the gates below pass. Prefix every issue title with its score as `[P<value>]`, e.g. `[P7.5] [Agent] Add Mermaid DAG view`, and update the prefix if the score changes.
 
 - **Business Impact (1–5):** how much the change improves this package's job — turning candidate implementations into a verified, zero-overhead plan. 5 = removes a real blocker for LLM-driven solving (verification, plan loading); 1 = cosmetic output or docs polish.
 - **Technical Confidence (0.2–1.0):** how sure we are an agent can deliver it here. 1.0 = a pattern already used in this repo (`Graphs`, `Chairmarks`, `TOML`); 0.5 = needs new API design or cross-file plumbing (e.g. storing `dag` on `TuneResult`); 0.2 = research (generic Pareto solver, interactive DAG UI).
