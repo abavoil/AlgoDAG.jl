@@ -14,12 +14,12 @@ examples/
 ## Conventions
 
 - **One folder per example:** `<name>/<name>.jl`, plus optional `data/` and `plans/` subfolders.
-- **Inputs and generated plans stay with the example.** Files the example reads live in its `data/` directory; plans it writes live in its `plans/` directory. Nothing reads from — or writes to — a root-level `data/` or `plans/`.
+- **Inputs stay with the example; plans are generated there.** Files the example reads live in its `data/` directory; plans it writes live in its `plans/` directory. Nothing reads from — or writes to — a root-level `data/` or `plans/`.
 - **Resolve paths from `@__DIR__`.** Every script uses `joinpath(@__DIR__, ...)` for its data and plan files, so it runs from the repository root with `julia --project=. examples/<name>/<name>.jl`.
 - **Qualify `AlgoDAG` API calls** in standalone scripts (`AlgoDAG.add_edge!`, `AlgoDAG.tune!`, `AlgoDAG.load_plan`, ...): a user's `startup.jl` may load BenchmarkTools/Graphs and make the unqualified exports ambiguous.
 - **Per-example documentation:** a folder may carry its own `README.jl` / `AGENTS.jl` document files. Run them with `julia --project=. <path>` to print their text.
 
-Saved plan TOMLs are tracked artifacts and live in each example's `plans/` folder. Examples that tune on every run overwrite their plans in place; an empty `plans/` folder keeps a `.gitkeep`.
+Saved plan TOMLs are **generated, not tracked**: they are machine-specific and would churn on every run. Each `plans/` folder keeps a `.gitkeep`; an example tunes automatically when its plan is missing, or you can force it with `--tune` / `make <example>`.
 
 ## The examples
 

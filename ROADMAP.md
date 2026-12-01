@@ -28,7 +28,6 @@ Some work should return to TODO instead of staying DONE. Each recurring task has
 | Task | I | C | DR | E | Score | Notes |
 |---|---|---|---|---|---|---|
 | Root README quickstart | 2 | 1.0 | 5 | 1 | 10.0 | Commands, example1 walkthrough, link to docs |
-| Generate and track `examples/day00/plans/*.toml` | 2 | 1.0 | 5 | 1 | 10.0 | `make day00 --tune` writes them; script currently loads unconditionally |
 | Docs build job in CI + PR preview comment | 2 | 1.0 | 5 | 2 | 5.0 | Tests job already runs on 1.10 + latest |
 | Widen JET coverage to saved plans in `example1` | 2 | 0.8 | 5 | 2 | 4.0 | Currently `@test_opt` covers the roundtrip plan |
 | `emit_standalone` helper | 2 | 0.8 | 5 | 2 | 4.0 | Optional per guide |
@@ -81,6 +80,7 @@ Some work should return to TODO instead of staying DONE. Each recurring task has
 - **Use-case and equivalence design.** `docs/src/usecases.md`, `docs/src/guarantees.md`, and `docs/superpowers/specs/2026-12-01-equivalence-and-usecases-design.md`.
 - **Semantic equivalence implemented.** `src/equivalence.jl` (`semantic_equal`, recursive over arrays/tuples/named tuples/dicts/sets, float tolerance, NaN/missing, Bool≠number); `tune!` gained `equivalent`, `rtol`, `atol`, `type_warning` keywords and errors that name the edge, both values/types and tolerance; edge-case tests added. Strict node-declared representation remains deferred.
 - **Two more examples.** `examples/mixed_precision/` (8-edge Float32/Float64 DAG, tolerance-based verification, type warnings, Pareto) and `examples/self_tuning/` (application tunes its own frequency counter; documents that verified losers stay in the source file and the TOML records winner + all timings). Both added to `make check`.
+- **Examples cleanup.** One self-contained folder per example under `examples/`; root `data/` and `plans/` removed. Generated plan TOMLs are gitignored with `.gitkeep` placeholders; `day00.jl` tunes automatically when its plan is missing. `examples/README.md` documents the conventions.
 - **example1 optimized and showcased.** 17 edges now include in-place sorting (`mutates=true`), an allocation-free sorted scan for part 2, and a no-sort counts path. Winners: `[:parse_manual, :sort_inplace!, :p1_loop]` and `[:parse_manual, :sort_inplace!, :p2_sorted_scan]`; ~461× and ~339× faster than the beginner version with 16 allocations. The script ends with a verified before/after report, and `docs/src/example.md` records the results.
 - **v0.2.0 — self-application.** `scripts/self_tune.jl` tunes AlgoDAG's own topo-sort / DP / backtrack alternatives and saves `scripts/plans/self_tune.toml`; winning path is e.g. `[:topo_idx, :dp_array, :backtrack]`. `Makefile` (`make check`) and `scripts/release.sh` re-run self-tuning on every release.
 - **v0.3.0 — memory + Pareto.** Chairmarks `.allocs`/`.bytes` recorded per edge, Pareto frontier over `(time, bytes)` in `TuneResult` and plan TOML, `best_plan(; criterion=:time|:memory|:pareto)` with fastest as default, and Pareto reporting in `example1`.

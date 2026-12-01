@@ -114,12 +114,16 @@ test_lines = readlines(joinpath(@__DIR__, "data", "day00_test.txt"))
 real_lines = readlines(joinpath(@__DIR__, "data", "day00.txt"))
 
 # --- Mode 1: Tune & Save Optimal Paths ---
-if "--tune" in ARGS
+plan_dir = joinpath(@__DIR__, "plans")
+mkpath(plan_dir)
+p1_path = joinpath(plan_dir, "day00_part1.toml")
+p2_path = joinpath(plan_dir, "day00_part2.toml")
+if "--tune" in ARGS || !isfile(p1_path) || !isfile(p2_path)
     res1 = AlgoDAG.tune!(
         dag,
         :part1,
         real_lines;
-        plan_path = joinpath(@__DIR__, "plans", "day00_part1.toml"),
+        plan_path = p1_path,
         test_input = test_lines,
         expected_test = 11,
     )
@@ -127,7 +131,7 @@ if "--tune" in ARGS
         dag,
         :part2,
         real_lines;
-        plan_path = joinpath(@__DIR__, "plans", "day00_part2.toml"),
+        plan_path = p2_path,
         test_input = test_lines,
         expected_test = 31,
     )
@@ -135,8 +139,8 @@ if "--tune" in ARGS
 end
 
 # --- Mode 2: Load & Execute with Zero Overhead ---
-const SOLVE_P1 = AlgoDAG.load_plan(dag, joinpath(@__DIR__, "plans", "day00_part1.toml"))
-const SOLVE_P2 = AlgoDAG.load_plan(dag, joinpath(@__DIR__, "plans", "day00_part2.toml"))
+const SOLVE_P1 = AlgoDAG.load_plan(dag, p1_path)
+const SOLVE_P2 = AlgoDAG.load_plan(dag, p2_path)
 
 @test SOLVE_P1(test_lines) == 11
 @test SOLVE_P2(test_lines) == 31
