@@ -69,3 +69,13 @@ patterns (`@benchmark`, `setup=`, `samples=`) into this codebase.
 - `julia --project -e 'using Pkg; Pkg.test()'`
 - `Aqua.test_all(AlgoDAG)`
 - `JET.@test_opt` on a call to a loaded `CompiledPlan` (prove zero overhead).
+
+## Registry prior art (checked 2026-12-02, Julia General)
+
+- **`LinearSolveAutotune`** (registered, SciML, `LinearSolve.jl/lib/LinearSolveAutotune`) is the closest overlap: it benchmarks many linear solvers across problem sizes and element types, selects winners, stores choices in `Preferences`, returns a structured `AutotuneResults` (DataFrame + sysinfo) and plots results. It is domain-specific: no DAG of composed alternative steps, no per-node equivalence verification, no zero-overhead compiled plan, and no time/memory Pareto. Worth borrowing: Preferences-backed baked winners and the structured-results-plus-plot reporting pattern.
+- **`IsApprox`** (registered) offers a general `AbstractApprox` interface (`Equal`, `Approx`, `EachApprox`, `UpToPhase`) for approximate predicates. More general than `semantic_equal` but matrix/predicate-oriented and an extra dependency. Keep our dependency-free recursive comparator for node verification; point users who need richer closeness notions to `IsApprox`.
+- **`StructEquality`** (registered) generates `==`/`hash`/`isapprox` for custom structs — useful for user-defined node values, not a replacement for comparing across numeric types.
+- Base `isapprox`/`≈` already covers scalars and arrays; the array method uses a norm, while our comparator is deliberately elementwise and also handles `Bool` vs number, NaN and `missing` explicitly.
+- **`RuntimeGeneratedFunctions`**, **`FunctionWrappers`**, **`Unrolled`** (registered) solve runtime code generation, type erasure and macro unrolling. Our tuple + `Base.tail` execution needs none of them.
+- **`GraphMakie`** is the heavy plotting option for the DAG-visualization TODO; **`Dagger`**/**`DagScheduler`** schedule DAG execution rather than choose among implementations; **`GraphMatFun`** optimizes computational graphs for matrix functions. Different problems.
+- A registry code search for "autotune" and "algorithm selection" found only `LinearSolveAutotune`; no generic "benchmark DAG alternatives and pick the fastest path" or time/memory Pareto autotuner was found.

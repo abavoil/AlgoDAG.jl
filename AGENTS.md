@@ -31,6 +31,7 @@ Julia package for competitive programming (AoC-style): define a DAG of alternati
 
 - Julia 1.13 stores path deps in a `[sources]` section, not as a `{path=...}` table inside `[deps]` — the latter fails with a UUID conversion error (`docs/Project.toml` uses `[sources]`).
 - `Aqua`, `JET`, `JuliaFormatter` and `Test` are test-only extras, so a plain `julia --project` cannot `using JuliaFormatter`; activate a temp env or `Pkg.add("JuliaFormatter")` before formatting.
+- Registry prior art for autotuning/equality is recorded in `DEPS_NOTES.md` (`LinearSolveAutotune`, `IsApprox`, `StructEquality`) — check it before adding overlapping features.
 
 ## Non-obvious rules (easy to get wrong)
 
