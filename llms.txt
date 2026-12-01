@@ -1,0 +1,103 @@
+# AlgoDAG.jl
+
+Julia package for competitive programming (AoC-style). Define a DAG of
+alternative implementations, verify they agree on sample input, benchmark each
+edge with Chairmarks, pick the fastest path with dynamic programming, save the
+plan to TOML, and execute it with zero runtime overhead.
+
+## Public API at a glance
+
+NodeId = Symbol; EdgeId = Symbol
+    Node and edge identifier types.
+
+struct ChoiceEdge
+    Fields: id::EdgeId, src::NodeId, dst::NodeId, fn::Function, mutates::Bool
+
+mutable struct ChoiceDAG; ChoiceDAG(start::NodeId)
+    Mutable container; `start` is the source node.
+
+add_edge!(dag, id::EdgeId, src::NodeId, dst::NodeId, fn::Function;
+          mutates::Bool=false) -> dag
+    Adds an alternative edge; rejects duplicate ids.
+
+is_acyclic(dag)::Bool
+    True when the DAG has no cycles (backs Graphs.is_cyclic).
+
+measure_edge(fn::F, x::X; mutates::Bool, seconds::Float64) where {F,X}
+    NamedTuple (time, allocs, bytes); time in seconds. Use this type barrier.
+
+tune!(dag, target::NodeId, real_input;
+      plan_path=nothing, test_input=nothing, expected_test=nothing,
+      seconds_per_edge=0.05, verify_all_edges=true)::TuneResult
+    Verifies on test_input, times edges, solves shortest path, writes TOML.
+
+struct TuneResult
+    path::Vector{EdgeId}; estimated_time::Float64
+    timings::Dict{EdgeId,Float64}; allocations::Dict{EdgeId,Int}
+    bytes::Dict{EdgeId,Int}; pareto::Vector{Any}; target::NodeId
+    plan_path::Union{Nothing,String}
+Base.show(io, ::MIME"text/plain", res::TuneResult)
+    Bottleneck table sorted by percent of total time, with allocs/bytes.
+
+compile_plan(dag, ids::AbstractVector{EdgeId})::CompiledPlan
+struct CompiledPlan{F<:Tuple}
+    Callable; zero overhead when bound to a const.
+
+load_plan(dag, plan_path::AbstractString)::CompiledPlan
+    Reads a saved TOML plan and validates the edge chain.
+
+best_plan(result::TuneResult; criterion::Symbol=:time) -> Vector{EdgeId}
+    Criteria: :time (default), :memory, :pareto.
+
+## Modeling rules
+
+1. Name nodes by (value, representation), e.g. :vecs vs :sorted_vecs;
+   collapsing representations destroys DP optimal substructure.
+2. Pass mutates=true for in-place functions; deep-copied and timed evals=1.
+3. Avoid mutates=true on sub-30 microsecond steps when a pure version exists.
+
+## Single-file template
+
+```julia
+using AlgoDAG
+
+real_lines = readlines("data/day00.txt")
+test_lines = readlines("data/day00_test.txt")
+
+# 1. Candidate implementations
+parse_split(lines) = ...
+parse_manual(lines) = ...
+sort_std(v) = ...
+p1_loop(v) = ...
+
+# 2. DAG of alternatives
+dag = ChoiceDAG(:lines)
+add_edge!(dag, :parse_split,  :lines,       :vecs,        parse_split)
+add_edge!(dag, :parse_manual, :lines,       :vecs,        parse_manual)
+add_edge!(dag, :sort_std,     :vecs,        :sorted_vecs, sort_std)
+add_edge!(dag, :p1_loop,      :sorted_vecs, :part1,       p1_loop)
+
+# 3. Tune on real input, verify on sample, save the plan
+if "--tune" in ARGS
+    res = tune!(dag, :part1, real_lines;
+                plan_path = "plans/part1.toml",
+                test_input = test_lines, expected_test = 11)
+    @info res.path res.estimated_time
+end
+
+# 4. Load once into a const; execute with zero overhead
+const PLAN = load_plan(dag, "plans/part1.toml")
+println(PLAN(real_lines))
+```
+
+Run `julia --project script.jl --tune` once, then `julia --project script.jl`.
+
+## Reading results
+
+- `res.path`: fastest EdgeIds in order; `res.estimated_time`: summed edge time.
+- Plain-text `show`: edges sorted by share of total time (top = bottleneck),
+  with allocations and bytes per edge.
+- Saved TOML: `[edge_timings]`, `[edge_allocations]`, `[edge_bytes]` keyed by
+  EdgeId, plus a `pareto` array with total time and total bytes.
+- `best_plan(res; criterion=:memory)` / `:pareto` re-read the same numbers.
+- Gates: `Pkg.test()`, `Aqua.test_all(AlgoDAG)`, `JET.@test_opt` on the plan.

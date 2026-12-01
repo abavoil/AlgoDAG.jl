@@ -11,6 +11,17 @@ A Julia package for competitive programming workflows: define a DAG of alternati
 
 See the [Example](example.md) tab for a complete Advent of Code Day 1 setup.
 
+## Time vs memory
+
+Every edge records `.time`, `.allocs` and `.bytes` from Chairmarks. `tune!` computes a Pareto frontier over `(time, bytes)` across all reachable paths and stores it in the plan TOML alongside the edge metrics. The default selection is the fastest path; `best_plan(res; criterion=:memory)` picks the lowest-allocation option and `criterion=:pareto` lists all options.
+
+```julia
+res = tune!(dag, :part1, lines)
+res.pareto              # non-dominated (path, time, bytes) options
+best_plan(res)          # fastest (default)
+best_plan(res; criterion=:memory)
+```
+
 ## Quick start
 
 ```bash

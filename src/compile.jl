@@ -1,3 +1,7 @@
+"""    struct CompiledPlan{F<:Tuple}
+
+A concrete tuple of functions unrolled at call time. Bind it to a `const` for zero dispatch, zero allocation execution.
+"""
 struct CompiledPlan{F<:Tuple}
     funcs::F
 end
@@ -6,6 +10,48 @@ end
 @inline _run_plan(funcs::Tuple, x) = _run_plan(Base.tail(funcs), first(funcs)(x))
 @inline (p::CompiledPlan)(x) = _run_plan(p.funcs, x)
 
+"""    compile_plan(dag, ids) -> CompiledPlan
+
+Build a zero-overhead plan from ordered edge ids.
+
+```julia
+dag = ChoiceDAG(:a)
+add_edge!(dag, :inc, :a, :b, x -> x + 1)
+plan = compile_plan(dag, [:inc])
+plan(1)  # 2
+```
+"""
 function compile_plan(dag::ChoiceDAG, ids::AbstractVector{EdgeId})
     return CompiledPlan(Tuple(dag.edges[id].fn for id in ids))
+end
+
+"""    load_plan(dag, plan_path) -> CompiledPlan
+
+Load a TOML plan, validate that its edges chain from `dag.start` to the saved target, and return an executable plan.
+
+```julia
+const PLAN = load_plan(dag, "plans/day00_part1.toml")
+PLAN(lines)
+```
+"""
+function load_plan(dag::ChoiceDAG, plan_path::AbstractString)
+    data = TOML.parsefile(plan_path)
+    ids = Symbol.(String.(data["edges"]))
+    target = Symbol(String(data["target"]))
+    isempty(ids) && throw(ArgumentError("plan $plan_path contains no edges"))
+    cur = dag.start
+    for id in ids
+        haskey(dag.edges, id) ||
+            throw(ArgumentError("plan $plan_path references unknown edge id $id"))
+        e = dag.edges[id]
+        e.src == cur || throw(
+            ArgumentError(
+                "plan $plan_path edge $id expects src $(e.src) but the previous edge ends at $cur",
+            ),
+        )
+        cur = e.dst
+    end
+    cur == target ||
+        throw(ArgumentError("plan $plan_path ends at $cur but declares target $target"))
+    return compile_plan(dag, ids)
 end

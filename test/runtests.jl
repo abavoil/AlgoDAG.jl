@@ -1,11 +1,12 @@
 using Test
 using Aqua
+using JET
 using AlgoDAG
 
 @testset "AlgoDAG.jl" begin
     @testset "graph" begin
         dag = ChoiceDAG(:lines)
-        add_edge!(dag, :parse, :lines, :vecs, length)
+        add_edge!(dag, :parse, :lines, :vecs, identity)
         add_edge!(dag, :sort, :vecs, :sorted, identity)
         @test dag.nodes == [:lines, :vecs, :sorted]
         @test haskey(dag.edges, :parse)
@@ -14,13 +15,70 @@ using AlgoDAG
         @test length(dag.adj[:lines]) == 1
     end
 
-    @testset "CompiledPlan" begin
-        dag = ChoiceDAG(:start)
-        add_edge!(dag, :inc, :start, :mid, x -> x + 1)
-        add_edge!(dag, :dbl, :mid, :end, x -> 2x)
-        plan = compile_plan(dag, [:inc, :dbl])
-        @test plan(3) == 8
-        @test @inferred plan(3) == 8
+    @testset "measure_edge" begin
+        m = measure_edge(identity, [1, 2, 3]; mutates = false, seconds = 0.01)
+        @test m.time >= 0
+        @test m.allocs >= 0
+        @test m.bytes >= 0
+    end
+
+    @testset "verification" begin
+        dag = ChoiceDAG(:x)
+        add_edge!(dag, :good, :x, :y, identity)
+        add_edge!(dag, :bad, :x, :y, x -> x .+ 1)
+        err = try
+            tune!(dag, :y, [1, 2]; test_input = [1, 2], seconds_per_edge = 0.001)
+            nothing
+        catch e
+            e
+        end
+        @test err isa ArgumentError
+        @test occursin(":bad", sprint(showerror, err))
+
+        dag2 = ChoiceDAG(:x)
+        add_edge!(dag2, :only, :x, :y, identity)
+        @test_throws ArgumentError tune!(
+            dag2,
+            :y,
+            [1];
+            test_input = [1],
+            expected_test = [9],
+            seconds_per_edge = 0.001,
+        )
+    end
+
+    @testset "tune and plan roundtrip" begin
+        slow(x) = (sum(rand(1000)); x)  # RNG side effect keeps the work from being optimized away
+        dag = ChoiceDAG(:x)
+        add_edge!(dag, :slow, :x, :mid, slow)
+        add_edge!(dag, :fast, :x, :mid, identity)
+        add_edge!(dag, :last, :mid, :y, identity)
+        path = joinpath(mktempdir(), "plan.toml")
+        res = tune!(
+            dag,
+            :y,
+            [1, 2, 3];
+            plan_path = path,
+            test_input = [1, 2, 3],
+            seconds_per_edge = 0.005,
+        )
+        @test res.path == [:fast, :last]
+        @test res.estimated_time > 0
+        @test haskey(res.timings, :slow)
+        @test !isempty(res.pareto)
+        @test best_plan(res) == [:fast, :last]
+        @test length(best_plan(res; criterion = :pareto)) == length(res.pareto)
+
+        plan = load_plan(dag, path)
+        @test plan([1, 2, 3]) == [1, 2, 3]
+        @test @inferred plan([1, 2, 3]) == [1, 2, 3]
+        @test_opt plan([1, 2, 3])
+
+        bad = joinpath(mktempdir(), "bad.toml")
+        open(bad, "w") do io
+            write(io, "start = \"x\"\ntarget = \"y\"\nedges = [\"missing\"]\n")
+        end
+        @test_throws ArgumentError load_plan(dag, bad)
     end
 
     Aqua.test_all(AlgoDAG)

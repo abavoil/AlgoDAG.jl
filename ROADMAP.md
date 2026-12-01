@@ -3,41 +3,37 @@
 Prioritization uses **AI-RICE** (see scoring below). `TODO → DOING → DONE` board; DOING is capped at 1–2 items and each must have a clear exit check.
 
 **Score = (Impact × Confidence × Data Readiness) / Effort**
-- Impact 1–5, Data Readiness 1–5 (5 = data in hand; 1 = must acquire first), Effort 1–5 (higher = costlier), Confidence 0.2–1.0.
-- **Gates** before moving to DOING: **E**val exists · **B**aseline built first · **R**isk (keep `mutates` input-safety). All three must be yes, or pair with a prerequisite task.
+- Impact 1–5, Data Readiness 1–5 (5 = data in hand), Effort 1–5 (higher = costlier), Confidence 0.2–1.0.
+- **Gates** before moving to DOING: **E**val exists · **B**aseline built first · **R**isk reviewed. All must be yes.
 
 ## TODO
 
-Everything below is needed for a working prototype. Highest score goes first, unless blocked by a dependency listed in Notes.
-
-| Task | I | C | DR | E | Score | Gates | Notes |
-|---|---|---|---|---|---|---|---|
-| Reachability-restricted topo order + cycle rejection in `tune!` | 4 | 1.0 | 5 | 2 | 10.0 | E✓ B✓ R✓ | Prerequisite for DP; use `Graphs.topological_sort_by_dfs` on the start→target subgraph |
-| Implement `tune!` correctness verification on `test_input` | 5 | 1.0 | 5 | 2 | 12.5 | E✓ B✓ R✓ | Error must name the disagreeing `EdgeId`; compare all alternatives at each node |
-| Implement DAG shortest-path DP + `prev_edge` backtrack | 5 | 1.0 | 5 | 2 | 12.5 | E✓ B✓ R✓ | Depends on topo order; return best edge ids forward |
-| Implement `measure_edge` function barrier with Chairmarks | 5 | 0.5 | 5 | 3 | 4.2 | E✓ B✓ R✓ | `where {F,X}` barrier; `mutates` → `deepcopy` + `evals=1`; timings in seconds |
-| TOML plan save + `load_plan` with connectivity validation | 4 | 1.0 | 5 | 2 | 10.0 | E✓ B✓ R✓ | Depends on DP; validate `src`/`dst` chain in `dag` on load |
-| Unit tests for every acceptance check below | 4 | 1.0 | 5 | 3 | 6.7 | E✓ B✓ R✓ | Add as each feature lands; do not batch at the end |
-| End-to-end zero-allocation benchmark check | 5 | 0.5 | 5 | 3 | 4.2 | E✓ B✓ R✓ | `@b SOLVE_P1($real_lines)` vs manual composition, 0 extra allocations |
-| Docs build job in CI + PR preview comment | 2 | 1.0 | 5 | 2 | 5.0 | E✓ B✓ R✓ | `docs/make.jl` already builds locally; wire it into Actions |
-| README quickstart | 2 | 1.0 | 5 | 1 | 10.0 | E✓ B✓ R✓ | Setup, tune, run, docs commands |
-| `emit_standalone` helper (copy-paste no-dep solution) | 2 | 0.8 | 5 | 2 | 4.0 | E✓ B✓ R✓ | Optional per guide; after prototype passes |
-| `Preferences.jl` compile-time baked plans | 2 | 0.5 | 5 | 3 | 1.7 | E✓ B✓ R✓ | Optional; skip unless asked |
+| Task | I | C | DR | E | Score | Notes |
+|---|---|---|---|---|---|---|
+| Root README quickstart | 2 | 1.0 | 5 | 1 | 10.0 | Commands, example1 walkthrough, link to docs |
+| Verify `examples/day00.jl --tune` after API change | 2 | 1.0 | 5 | 1 | 10.0 | Qualified API calls added; plans not yet generated |
+| Docs build job in CI + PR preview comment | 2 | 1.0 | 5 | 2 | 5.0 | Tests job already runs on 1.10 + latest |
+| Widen JET coverage to saved plans in `example1` | 2 | 0.8 | 5 | 2 | 4.0 | Currently `@test_opt` covers the roundtrip plan |
+| `emit_standalone` helper | 2 | 0.8 | 5 | 2 | 4.0 | Optional per guide |
+| `Preferences.jl` compile-time baked plans | 2 | 0.5 | 5 | 3 | 1.7 | Optional; skip unless asked |
 
 ## DOING
 
-- **Core package — `tune!` pipeline.** Implement topo order + verification + `measure_edge` + DP + TOML save/load together in `tune.jl`, then wire `examples/day00.jl --tune` to produce both plan files. Exit: all acceptance checks below pass and `julia --project examples/day00.jl` runs the saved plans.
+- **Bake the self-tune winner into package internals.** `scripts/self_tune.jl` currently saves and validates a plan but the package still calls its original topo/DP/backtrack code. Exit: `scripts/self_tune.jl`'s winning plan is actually used by `tune!` (with a fallback), and all gates still pass.
 
 ## DONE
 
-- Package skeleton + health tooling — `Project.toml` (compat + test extras), `src` module, `graph.jl` core (`ChoiceDAG`, `add_edge!`, `is_acyclic`), `compile.jl` (`CompiledPlan`, `compile_plan`), Aqua + JET + JuliaFormatter, CI workflow. `Pkg.test()` passes 18 tests.
-- `examples/day00.jl` — full Day 1 candidate implementations and DAG assembly from the implementation guide.
-- `data/day00_test.txt` (AoC sample, answers 11/31) and `data/day00.txt` (deterministic 200-line stand-in — replace with your real AoC input before tuning).
-- DocumenterVitepress docs with a dedicated **Example** page/tab.
+- **v0.1.0 — working prototype.** `Project.toml` with compat + test extras, `src` module, `ChoiceDAG`/`add_edge!`/`is_acyclic`, `tune!` with verification and structured `TuneResult`, `measure_edge` function barrier, DAG shortest-path DP, TOML persistence, `compile_plan`/`load_plan`, `JET.@test_opt` + Aqua + docstrings. `Pkg.test()` passes 32 tests.
+- **example1 folder.** Deliberately slow beginner first iteration (untyped vectors, bubble sort, O(n²) scan), then a general DAG over `:lines → :pairs → :sorted → {part1, hist_dict/hist_rle} → {part1, part2}` with hand-written mergesort, quicksort, insertion sort, dict and run-length histograms, and three part-1 implementations. Reports the optimal paths and verified answers (11/13 on the fixture).
+- **Regenerated random data.** `data/day00.txt` (200 lines, seed 42) and `example1/data.jl` generating deterministic real/test inputs with an overlapping test fixture.
+- **Docs.** DocumenterVitepress site with a dedicated **Example** tab and a time-vs-memory section; builds to `docs/build/1`.
+- **LLM-facing docs.** `llms.txt` and `DEPS_NOTES.md` (Chairmarks/Graphs/TOML contracts, performance rules, verification gates); `example1/README.jl` and `example1/AGENTS.jl`.
+- **v0.2.0 — self-application.** `scripts/self_tune.jl` tunes AlgoDAG's own topo-sort / DP / backtrack alternatives and saves `plans/self_tune.toml`; winning path is e.g. `[:topo_idx, :dp_array, :backtrack]`. `Makefile` (`make check`) and `scripts/release.sh` re-run self-tuning on every release.
+- **v0.3.0 — memory + Pareto.** Chairmarks `.allocs`/`.bytes` recorded per edge, Pareto frontier over `(time, bytes)` in `TuneResult` and plan TOML, `best_plan(; criterion=:time|:memory|:pareto)` with fastest as default, and Pareto reporting in `example1`.
 
-## Acceptance checks (define DONE for the prototype)
+## Acceptance checks
 
-1. `Pkg.test()` passes: cycle rejection, mismatching-alternative detection (error names edge id), DP picks synthetic fastest path, `CompiledPlan` matches manual composition.
-2. `@b SOLVE_P1($real_lines)` matches `p1_best(sort_best(parse_best(real_lines)))` with 0 extra allocations.
-3. `mutates=true` edge is timed accurately (fresh `deepcopy` per eval); real execution doesn't corrupt `real_lines`.
-4. `julia --project examples/day00.jl --tune` writes both plan files, and a plain run prints 11/31 on the test input.
+1. `make check` passes: `Pkg.test()` (including Aqua and JET), docs build, example1, self-tune.
+2. `@b PLAN($real_lines)` matches the beginner solution with no extra allocations beyond the plan's measured bytes.
+3. `mutates=true` edges are timed with fresh `deepcopy`; real execution does not corrupt the input.
+4. Every release is tagged and published after all gates pass.

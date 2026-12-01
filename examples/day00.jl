@@ -115,7 +115,7 @@ real_lines = readlines("data/day00.txt")
 
 # --- Mode 1: Tune & Save Optimal Paths ---
 if "--tune" in ARGS
-    res1 = tune!(
+    res1 = AlgoDAG.tune!(
         dag,
         :part1,
         real_lines;
@@ -123,7 +123,7 @@ if "--tune" in ARGS
         test_input = test_lines,
         expected_test = 11,
     )
-    res2 = tune!(
+    res2 = AlgoDAG.tune!(
         dag,
         :part2,
         real_lines;
@@ -135,8 +135,8 @@ if "--tune" in ARGS
 end
 
 # --- Mode 2: Load & Execute with Zero Overhead ---
-const SOLVE_P1 = load_plan(dag, "plans/day00_part1.toml")
-const SOLVE_P2 = load_plan(dag, "plans/day00_part2.toml")
+const SOLVE_P1 = AlgoDAG.load_plan(dag, "plans/day00_part1.toml")
+const SOLVE_P2 = AlgoDAG.load_plan(dag, "plans/day00_part2.toml")
 
 @test SOLVE_P1(test_lines) == 11
 @test SOLVE_P2(test_lines) == 31

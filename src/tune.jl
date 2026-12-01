@@ -1,2 +1,300 @@
-# tune! owns: test-input verification, Chairmarks edge timing, DAG shortest-path DP,
-# and TOML plan persistence. Implementation is the current DOING item in ROADMAP.md.
+"""    ParetoOption
+
+A non-dominated `(path, time, bytes)` plan discovered while tuning. Returned inside [`TuneResult`](@ref).
+"""
+struct ParetoOption
+    path::Vector{EdgeId}
+    time::Float64
+    bytes::Int
+end
+
+"""    TuneResult
+
+Structured result of [`tune!`](@ref). Fields: `path`, `estimated_time`, `timings`, `allocations`, `bytes`, `pareto`, `target`, `plan_path`. `show` prints a sorted bottleneck table; scripts can read the fields or the saved TOML.
+"""
+struct TuneResult
+    path::Vector{EdgeId}
+    estimated_time::Float64
+    timings::Dict{EdgeId,Float64}
+    allocations::Dict{EdgeId,Int}
+    bytes::Dict{EdgeId,Int}
+    pareto::Vector{ParetoOption}
+    target::NodeId
+    plan_path::Union{Nothing,String}
+end
+
+function Base.show(io::IO, ::MIME"text/plain", res::TuneResult)
+    print(
+        io,
+        "TuneResult(target=",
+        res.target,
+        ", path=",
+        res.path,
+        ", estimated_time=",
+        round(res.estimated_time; digits = 8),
+        "s)",
+    )
+    isempty(res.path) && return
+    total = max(sum(values(res.timings)), eps())
+    println(io)
+    println(io, "  * = edge in winning path; % is share of total benchmarked time")
+    println(io, "    edge                 seconds      %   allocs     bytes")
+    for id in sort(collect(keys(res.timings)); by = k -> -res.timings[k])
+        t = res.timings[id]
+        println(
+            io,
+            "  ",
+            id in res.path ? "*" : " ",
+            rpad(String(id), 20),
+            lpad(round(t; digits = 9), 10),
+            "  ",
+            lpad(round(100 * t / total; digits = 1), 5),
+            "%",
+            lpad(res.allocations[id], 7),
+            lpad(res.bytes[id], 9),
+        )
+    end
+    if !isempty(res.pareto)
+        println(
+            io,
+            "  Pareto frontier: ",
+            length(res.pareto),
+            " option(s); fastest is default",
+        )
+    end
+    return nothing
+end
+
+"""    measure_edge(fn::F, x::X; mutates::Bool, seconds::Float64) where {F,X}
+
+Benchmark one edge through a type-parameterized function barrier, returning `(time, allocs, bytes)`. `time` is seconds; mutating edges get a fresh `deepcopy` per evaluation.
+
+```julia
+m = measure_edge(identity, 1; mutates=false, seconds=0.01)
+m.time
+```
+"""
+function measure_edge(fn::F, x::X; mutates::Bool, seconds::Float64) where {F,X}
+    if mutates
+        s = @b deepcopy(x) fn(_) evals=1 seconds=seconds
+    else
+        s = @b fn(x) seconds=seconds
+    end
+    return (time = s.time, allocs = round(Int, s.allocs), bytes = round(Int, s.bytes))
+end
+
+function _apply(e::ChoiceEdge, x)
+    return e.mutates ? e.fn(deepcopy(x)) : e.fn(x)
+end
+
+function _prune(labels::Vector{ParetoOption})
+    kept = ParetoOption[]
+    for a in labels
+        dominated = false
+        for b in labels
+            b === a && continue
+            if b.time <= a.time &&
+               b.bytes <= a.bytes &&
+               (b.time < a.time || b.bytes < a.bytes)
+                dominated = true
+                break
+            end
+        end
+        dominated || push!(kept, a)
+    end
+    return kept
+end
+
+function _save_plan(res::TuneResult, dag::ChoiceDAG, target::NodeId, path::String)
+    mkpath(dirname(path))
+    data = Dict{String,Any}(
+        "start" => String(dag.start),
+        "target" => String(target),
+        "edges" => String.(res.path),
+        "estimated_total_seconds" => res.estimated_time,
+        "edge_timings" => Dict(String(k) => v for (k, v) in res.timings),
+        "edge_allocations" => Dict(String(k) => v for (k, v) in res.allocations),
+        "edge_bytes" => Dict(String(k) => v for (k, v) in res.bytes),
+        "pareto" => [
+            Dict{String,Any}(
+                "edges" => String.(p.path),
+                "time" => p.time,
+                "bytes" => p.bytes,
+            ) for p in res.pareto
+        ],
+    )
+    open(path, "w") do io
+        TOML.print(io, data)
+    end
+    return nothing
+end
+
+"""    tune!(dag, target, real_input; plan_path=nothing, test_input=nothing, expected_test=nothing, seconds_per_edge=0.05, verify_all_edges=true) -> TuneResult
+
+Verify alternatives on `test_input`, benchmark every relevant edge, solve the fastest path, compute the time/memory Pareto frontier, and optionally save a TOML plan.
+
+```julia
+dag = ChoiceDAG(:lines)
+add_edge!(dag, :parse, :lines, :vecs, identity)
+res = tune!(dag, :vecs, ["1 2"]; test_input=["1 2"], expected_test=["1 2"])
+res.path  # [:parse]
+```
+"""
+function tune!(
+    dag::ChoiceDAG,
+    target::NodeId,
+    real_input;
+    plan_path::Union{Nothing,String} = nothing,
+    test_input = nothing,
+    expected_test = nothing,
+    seconds_per_edge::Float64 = 0.05,
+    verify_all_edges::Bool = true,
+)
+    is_acyclic(dag) ||
+        throw(ArgumentError("DAG contains a cycle; tune! requires an acyclic graph"))
+    haskey(dag.node_idx, target) ||
+        throw(ArgumentError("target node $target is not in the DAG"))
+
+    from_start = _reachable_from(dag, dag.start)
+    to_target = _can_reach(dag, target)
+    relevant = intersect(from_start, to_target)
+    target in relevant ||
+        throw(ArgumentError("target $target is unreachable from $(dag.start)"))
+    topo = _topo_order(dag, relevant)
+
+    # Verify every alternative agrees on the test input before spending time benchmarking.
+    if verify_all_edges && test_input !== nothing
+        test_values = Dict{NodeId,Any}(dag.start => test_input)
+        for u in topo
+            haskey(test_values, u) || continue
+            for e in dag.adj[u]
+                e.dst in relevant || continue
+                out = _apply(e, test_values[u])
+                if haskey(test_values, e.dst)
+                    test_values[e.dst] == out || throw(
+                        ArgumentError(
+                            "edge :$(e.id) from :$(e.src) to :$(e.dst) failed verification on test_input: " *
+                            "expected $(test_values[e.dst]), got $out",
+                        ),
+                    )
+                else
+                    test_values[e.dst] = out
+                end
+            end
+        end
+        if expected_test !== nothing && haskey(test_values, target)
+            test_values[target] == expected_test || throw(
+                ArgumentError(
+                    "target $target produced $(test_values[target]) on test_input; expected $expected_test",
+                ),
+            )
+        end
+    end
+
+    # Benchmark edges while propagating real values in topological order.
+    edge_times = Dict{EdgeId,Float64}()
+    edge_allocs = Dict{EdgeId,Int}()
+    edge_bytes = Dict{EdgeId,Int}()
+    real_values = Dict{NodeId,Any}(dag.start => real_input)
+    for u in topo
+        haskey(real_values, u) || continue
+        x = real_values[u]
+        for e in dag.adj[u]
+            e.dst in relevant || continue
+            m = measure_edge(e.fn, x; mutates = e.mutates, seconds = seconds_per_edge)
+            edge_times[e.id] = m.time
+            edge_allocs[e.id] = m.allocs
+            edge_bytes[e.id] = m.bytes
+            if !haskey(real_values, e.dst)
+                real_values[e.dst] = _apply(e, x)
+            end
+        end
+    end
+
+    # Fastest path: shortest path in a DAG, O(V + E).
+    dist = Dict{NodeId,Float64}(n => Inf for n in relevant)
+    dist[dag.start] = 0.0
+    prev_edge = Dict{NodeId,EdgeId}()
+    for u in topo
+        for e in dag.adj[u]
+            e.dst in relevant || continue
+            cand = dist[u] + edge_times[e.id]
+            if cand < dist[e.dst]
+                dist[e.dst] = cand
+                prev_edge[e.dst] = e.id
+            end
+        end
+    end
+    isfinite(dist[target]) ||
+        throw(ArgumentError("no timed path from $(dag.start) to $target"))
+    path = EdgeId[]
+    cur = target
+    while cur != dag.start
+        haskey(prev_edge, cur) ||
+            throw(ArgumentError("path to $target broke at $cur; check edge connectivity"))
+        eid = prev_edge[cur]
+        pushfirst!(path, eid)
+        cur = dag.edges[eid].src
+    end
+
+    # Pareto frontier over (time, bytes) across all reachable paths.
+    labels = Dict{NodeId,Vector{ParetoOption}}(n => ParetoOption[] for n in relevant)
+    push!(labels[dag.start], ParetoOption(EdgeId[], 0.0, 0))
+    for u in topo
+        isempty(labels[u]) && continue
+        for lab in labels[u]
+            for e in dag.adj[u]
+                e.dst in relevant || continue
+                push!(
+                    labels[e.dst],
+                    ParetoOption(
+                        [lab.path..., e.id],
+                        lab.time + edge_times[e.id],
+                        lab.bytes + edge_bytes[e.id],
+                    ),
+                )
+            end
+        end
+        for n in relevant
+            labels[n] = _prune(labels[n])
+        end
+    end
+    pareto = sort(labels[target]; by = p -> p.time)
+    isempty(pareto) &&
+        push!(pareto, ParetoOption(path, dist[target], sum(edge_bytes[id] for id in path)))
+
+    res = TuneResult(
+        path,
+        dist[target],
+        edge_times,
+        edge_allocs,
+        edge_bytes,
+        pareto,
+        target,
+        plan_path,
+    )
+    if plan_path !== nothing
+        _save_plan(res, dag, target, plan_path)
+    end
+    return res
+end
+
+"""    best_plan(result::TuneResult; criterion=:time)
+
+Select edges from a tuned result. `:time` (default) returns the fastest path, `:memory` the lowest-allocation Pareto option, `:pareto` all Pareto paths.
+
+```julia
+res = tune!(dag, :part1, lines)
+best_plan(res)                  # fastest path
+best_plan(res; criterion=:memory)
+```
+"""
+function best_plan(res::TuneResult; criterion::Symbol = :time)
+    criterion === :time && return res.path
+    if criterion === :memory
+        isempty(res.pareto) && return res.path
+        return argmin(p -> p.bytes, res.pareto).path
+    end
+    criterion === :pareto && return [p.path for p in res.pareto]
+    throw(ArgumentError("unknown criterion $criterion; use :time, :memory, or :pareto"))
+end

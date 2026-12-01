@@ -1,0 +1,49 @@
+start = "lines"
+edges = ["parse_manual", "sort_builtin", "hist_rle", "p2_rle"]
+estimated_total_seconds = 1.168180681818182e-5
+target = "part2"
+
+[edge_allocations]
+sort_builtin = 16
+sort_quick = 6
+hist_dict = 12
+hist_rle = 16
+sort_insertion = 6
+p2_dict = 0
+parse_manual = 6
+sort_merge = 7990
+parse_split = 2006
+p2_rle = 0
+
+[edge_timings]
+sort_builtin = 3.0051250000000003e-6
+sort_quick = 1.6625e-5
+hist_dict = 9.7085e-6
+hist_rle = 2.0000000000000003e-6
+sort_insertion = 4.6250000000000006e-5
+p2_dict = 1.6815000000000001e-6
+parse_manual = 4.1805e-6
+sort_merge = 5.7792000000000005e-5
+parse_split = 6.0625e-5
+p2_rle = 2.4961818181818184e-6
+
+[[pareto]]
+bytes = 54656
+time = 1.168180681818182e-5
+edges = ["parse_manual", "sort_builtin", "hist_rle", "p2_rle"]
+[[pareto]]
+bytes = 44096
+time = 2.5301681818181823e-5
+edges = ["parse_manual", "sort_quick", "hist_rle", "p2_rle"]
+
+[edge_bytes]
+sort_builtin = 18880
+sort_quick = 8320
+hist_dict = 35232
+hist_rle = 27456
+sort_insertion = 8320
+p2_dict = 0
+parse_manual = 8320
+sort_merge = 391168
+parse_split = 112320
+p2_rle = 0

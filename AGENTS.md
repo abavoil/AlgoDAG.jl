@@ -20,7 +20,12 @@ Julia package for competitive programming (AoC-style): define a DAG of alternati
 - Tests: `julia --project -e 'using Pkg; Pkg.test()'`
 - Tune then run: `julia --project examples/day00.jl --tune` (writes `plans/day00_part{1,2}.toml`), then `julia --project examples/day00.jl`
 - Docs: `julia --project=docs docs/make.jl` → `docs/build/1` (DocumenterVitepress; npm handled automatically).
+- All gates + self-tuning: `make check`. Release: `make release VERSION=0.3.0` (tests, docs, example1, self-tune, then tag + publish).
 - Always run with `--project`.
+
+## Script gotcha
+
+- A user `startup.jl` that loads BenchmarkTools/Graphs makes `tune!` and `add_edge!` ambiguous in standalone scripts. Qualify them as `AlgoDAG.tune!` / `AlgoDAG.add_edge!` (see `examples/` and `scripts/`).
 
 ## Tooling gotchas
 
