@@ -6,6 +6,20 @@ Prioritization uses **AI-RICE** (see scoring below). `TODO → DOING → DONE` b
 - Impact 1–5, Data Readiness 1–5 (5 = data in hand), Effort 1–5 (higher = costlier), Confidence 0.2–1.0.
 - **Gates** before moving to DOING: **E**val exists · **B**aseline built first · **R**isk reviewed. All must be yes.
 
+## Recurring tasks
+
+Some work should return to TODO instead of staying DONE. Each recurring task has a period `P` (days) and a next-due date `D`:
+
+- When `today > D`, the task becomes eligible to move to DOING. Gates and the WIP limit (≤ 2) still apply; being due is not an automatic promotion.
+- On completion, set `D ← D + P` (repeat while `D ≤ today` to skip missed periods) and record the actual completion date. The task goes **back to TODO**, not to DONE.
+- If a run is interrupted or cannot finish, return it to TODO **without** advancing `D`. It may be pulled forward deliberately — note why in the row.
+
+| Recurring task | P (days) | Next due `D` | Last done | Notes |
+|---|---|---|---|---|
+| Re-run `make check` + self-tune; review bottleneck and Pareto drift | 7 | 2026-12-08 | 2026-12-01 | Weekly regression check |
+| Re-score TODO (AI-RICE) and promote the next item | 7 | 2026-12-08 | 2026-12-01 | Weekly planning pass |
+| Dependency / compat audit | 30 | 2026-12-31 | 2026-12-01 | Check compat bounds and CI Julia versions |
+
 ## TODO
 
 | Task | I | C | DR | E | Score | Notes |
@@ -17,11 +31,16 @@ Prioritization uses **AI-RICE** (see scoring below). `TODO → DOING → DONE` b
 | `emit_standalone` helper | 2 | 0.8 | 5 | 2 | 4.0 | Optional per guide |
 | `Preferences.jl` compile-time baked plans | 2 | 0.5 | 5 | 3 | 1.7 | Optional; skip unless asked |
 | Docs page: "Diagnosing slow or heavy edges" | 3 | 1.0 | 5 | 1 | 15.0 | Chairmarks vs `@code_warntype` vs `Profile`: what each answers and when |
-| Markdown/Mermaid DAG view with per-edge time + bytes | 3 | 1.0 | 5 | 2 | 7.5 | Dependency-free `dag_markdown(dag, res)`; mark winning path and Pareto edges |
+| `to_mermaid(dag, res)` text exporter | 3 | 1.0 | 5 | 2 | 7.5 | CausalGraphs `views.jl` pattern: IOBuffer, sanitize ids, edge labels, plain `String`, no plot deps |
+| Markdown/Mermaid DAG view with per-edge time + bytes | 3 | 1.0 | 5 | 2 | 7.5 | Build on `to_mermaid`; mark winning path and Pareto edges |
 | `scripts/diagnose.jl`: `@code_warntype` / `@code_llvm` for one edge | 3 | 1.0 | 5 | 2 | 7.5 | Script only, not a runtime dep; complements existing `JET.@test_opt` |
 | Pareto scatter (time vs bytes) as plain SVG or UnicodePlots | 2 | 0.8 | 5 | 3 | 2.7 | Opt-in script; the table in `TuneResult` already covers the text case |
 | `Profile.@profile` + PProf report for slow tuning paths | 2 | 0.5 | 5 | 3 | 1.7 | Only useful for ms+ work; microsecond edges are better served by Chairmarks |
 | GraphMakie/NetworkLayout interactive DAG plot | 2 | 0.5 | 5 | 5 | 1.0 | Likely out of scope for core: heavy deps and compile latency |
+| `DagDiagram` value type carrying Mermaid source + validated theme | 2 | 1.0 | 5 | 2 | 5.0 | MermaidSlate pattern: diagram as an ordinary value; same source in prose and computed cells |
+| Opt-in diagnostics config for `@code_warntype` / profiling scripts | 2 | 1.0 | 5 | 2 | 5.0 | Kaimon pattern: advanced tools gated off the default surface, enabled per project |
+| Baseline timings + delta in bottleneck table | 2 | 1.0 | 5 | 2 | 5.0 | SlateBench pattern: store a baseline in the plan TOML and show drift per edge |
+| Render computed DAG diagrams in Vitepress docs | 2 | 0.8 | 5 | 3 | 2.7 | DocumenterSlate pattern; optional once `to_mermaid` exists |
 
 ## Scope: visualization and diagnostics
 
