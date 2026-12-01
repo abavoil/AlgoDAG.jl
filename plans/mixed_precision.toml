@@ -1,0 +1,39 @@
+start = "data"
+edges = ["cast32", "naive_f32"]
+estimated_total_seconds = 8.95586274509804e-6
+target = "score"
+
+[edge_allocations]
+naive_f64 = 0
+kahan_f32 = 0
+cast64 = 6
+kahan_f64 = 0
+pairwise_f32 = 3
+pairwise_f64 = 3
+naive_f32 = 0
+cast32 = 6
+
+[edge_timings]
+naive_f64 = 6.916500000000001e-6
+kahan_f32 = 8.694333333333334e-6
+cast64 = 2.4375e-6
+kahan_f64 = 7.819333333333333e-6
+pairwise_f32 = 8.666666666666668e-6
+pairwise_f64 = 7.625e-6
+naive_f32 = 7.708333333333334e-6
+cast32 = 1.247529411764706e-6
+
+[[pareto]]
+bytes = 16512
+time = 8.95586274509804e-6
+edges = ["cast32", "naive_f32"]
+
+[edge_bytes]
+naive_f64 = 0
+kahan_f32 = 0
+cast64 = 32896
+kahan_f64 = 0
+pairwise_f32 = 8256
+pairwise_f64 = 16448
+naive_f32 = 0
+cast32 = 16512

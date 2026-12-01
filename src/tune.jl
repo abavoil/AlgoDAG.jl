@@ -129,9 +129,11 @@ function _save_plan(res::TuneResult, dag::ChoiceDAG, target::NodeId, path::Strin
     return nothing
 end
 
-"""    tune!(dag, target, real_input; plan_path=nothing, test_input=nothing, expected_test=nothing, seconds_per_edge=0.05, verify_all_edges=true) -> TuneResult
+"""    tune!(dag, target, real_input; plan_path=nothing, test_input=nothing, expected_test=nothing, seconds_per_edge=0.05, verify_all_edges=true, equivalent=semantic_equal, rtol=1e-8, atol=1e-10, type_warning=:warn) -> TuneResult
 
 Verify alternatives on `test_input`, benchmark every relevant edge, solve the fastest path, compute the time/memory Pareto frontier, and optionally save a TOML plan.
+
+Verification uses [`semantic_equal`](@ref) by default: equal values of different numeric types agree, floats use `rtol`/`atol`, and different concrete types for equivalent values emit a `type_warning` (`:warn`, `:error`, or `:none`). Pass a two-argument callable as `equivalent` to replace the relation entirely.
 
 ```julia
 dag = ChoiceDAG(:lines)
@@ -149,7 +151,27 @@ function tune!(
     expected_test = nothing,
     seconds_per_edge::Float64 = 0.05,
     verify_all_edges::Bool = true,
+    equivalent = semantic_equal,
+    rtol::Real = 1e-8,
+    atol::Real = 1e-10,
+    type_warning::Symbol = :warn,
 )
+    type_warning in (:warn, :error, :none) || throw(
+        ArgumentError("type_warning must be :warn, :error or :none, got $type_warning"),
+    )
+    compare(a, b) =
+        equivalent === semantic_equal ? semantic_equal(a, b; rtol, atol) : equivalent(a, b)
+    function check_type(e::ChoiceEdge, expected, got)
+        typeof(expected) === typeof(got) && return
+        msg =
+            "edge :$(e.id) from :$(e.src) to :$(e.dst) produced $(typeof(got)) where " *
+            "$(typeof(expected)) was established; values are equivalent but representation drift " *
+            "can change dispatch and allocations"
+        type_warning === :none && return
+        type_warning === :error && throw(ArgumentError(msg))
+        @warn msg
+        return
+    end
     is_acyclic(dag) ||
         throw(ArgumentError("DAG contains a cycle; tune! requires an acyclic graph"))
     haskey(dag.node_idx, target) ||
@@ -171,21 +193,25 @@ function tune!(
                 e.dst in relevant || continue
                 out = _apply(e, test_values[u])
                 if haskey(test_values, e.dst)
-                    test_values[e.dst] == out || throw(
+                    compare(test_values[e.dst], out) || throw(
                         ArgumentError(
                             "edge :$(e.id) from :$(e.src) to :$(e.dst) failed verification on test_input: " *
-                            "expected $(test_values[e.dst]), got $out",
+                            "expected $(test_values[e.dst]) (typeof $(typeof(test_values[e.dst]))), " *
+                            "got $out (typeof $(typeof(out))); tolerance rtol=$rtol atol=$atol",
                         ),
                     )
+                    check_type(e, test_values[e.dst], out)
                 else
                     test_values[e.dst] = out
                 end
             end
         end
         if expected_test !== nothing && haskey(test_values, target)
-            test_values[target] == expected_test || throw(
+            compare(test_values[target], expected_test) || throw(
                 ArgumentError(
-                    "target $target produced $(test_values[target]) on test_input; expected $expected_test",
+                    "target $target produced $(test_values[target]) (typeof $(typeof(test_values[target]))) " *
+                    "on test_input; expected $expected_test (typeof $(typeof(expected_test))); " *
+                    "tolerance rtol=$rtol atol=$atol",
                 ),
             )
         end

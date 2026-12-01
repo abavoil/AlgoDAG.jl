@@ -13,7 +13,13 @@ makedocs(;
         devbranch = "main",
         devurl = "dev",
     ),
-    pages = ["Home" => "index.md", "Example" => "example.md", "API" => "api.md"],
+    pages = [
+        "Home" => "index.md",
+        "Example" => "example.md",
+        "Use cases" => "usecases.md",
+        "Guarantees" => "guarantees.md",
+        "API" => "api.md",
+    ],
 )
 
 DocumenterVitepress.deploydocs(;

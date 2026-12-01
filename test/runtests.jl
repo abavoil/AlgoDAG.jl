@@ -81,5 +81,40 @@ using AlgoDAG
         @test_throws ArgumentError load_plan(dag, bad)
     end
 
+    @testset "semantic equivalence" begin
+        @test semantic_equal(1, 1.0)
+        @test semantic_equal(1, 1 // 1)
+        @test semantic_equal([1, 2], [1.0, 2.0])
+        @test semantic_equal((1, 2), (1.0, 2.0))
+        @test semantic_equal((a = 1,), (a = 1.0,))
+        @test semantic_equal(Dict(:a => 1), Dict(:a => 1.0))
+        @test semantic_equal(0.1 + 0.2, 0.3)
+        @test semantic_equal(NaN, NaN)
+        @test semantic_equal(missing, missing)
+        @test !semantic_equal(true, 1)
+        @test !semantic_equal([1], (1,))
+        @test !semantic_equal(1.0, 1.01)
+
+        dag = ChoiceDAG(:x)
+        add_edge!(dag, :int_edge, :x, :y, identity)
+        add_edge!(dag, :float_edge, :x, :y, x -> Float64.(x))
+        @test_throws ArgumentError tune!(
+            dag,
+            :y,
+            [1, 2];
+            test_input = [1, 2],
+            type_warning = :error,
+            seconds_per_edge = 0.001,
+        )
+        @test tune!(
+            dag,
+            :y,
+            [1, 2];
+            test_input = [1, 2],
+            type_warning = :none,
+            seconds_per_edge = 0.001,
+        ).path == [:int_edge]
+    end
+
     Aqua.test_all(AlgoDAG)
 end

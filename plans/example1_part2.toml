@@ -1,6 +1,6 @@
 start = "lines"
 edges = ["parse_manual", "sort_builtin", "hist_rle", "p2_rle"]
-estimated_total_seconds = 1.168180681818182e-5
+estimated_total_seconds = 1.1209166666666668e-5
 target = "part2"
 
 [edge_allocations]
@@ -16,24 +16,24 @@ parse_split = 2006
 p2_rle = 0
 
 [edge_timings]
-sort_builtin = 3.0051250000000003e-6
-sort_quick = 1.6625e-5
-hist_dict = 9.7085e-6
+sort_builtin = 2.9895000000000003e-6
+sort_quick = 1.2125e-5
+hist_dict = 9.229000000000001e-6
 hist_rle = 2.0000000000000003e-6
-sort_insertion = 4.6250000000000006e-5
-p2_dict = 1.6815000000000001e-6
-parse_manual = 4.1805e-6
-sort_merge = 5.7792000000000005e-5
-parse_split = 6.0625e-5
-p2_rle = 2.4961818181818184e-6
+sort_insertion = 4.6292e-5
+p2_dict = 1.68225e-6
+parse_manual = 3.7916666666666666e-6
+sort_merge = 5.8334e-5
+parse_split = 6.0334e-5
+p2_rle = 2.4280000000000003e-6
 
 [[pareto]]
 bytes = 54656
-time = 1.168180681818182e-5
+time = 1.1209166666666668e-5
 edges = ["parse_manual", "sort_builtin", "hist_rle", "p2_rle"]
 [[pareto]]
 bytes = 44096
-time = 2.5301681818181823e-5
+time = 2.034466666666667e-5
 edges = ["parse_manual", "sort_quick", "hist_rle", "p2_rle"]
 
 [edge_bytes]

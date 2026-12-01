@@ -41,6 +41,9 @@ Some work should return to TODO instead of staying DONE. Each recurring task has
 | Opt-in diagnostics config for `@code_warntype` / profiling scripts | 2 | 1.0 | 5 | 2 | 5.0 | Kaimon pattern: advanced tools gated off the default surface, enabled per project |
 | Baseline timings + delta in bottleneck table | 2 | 1.0 | 5 | 2 | 5.0 | SlateBench pattern: store a baseline in the plan TOML and show drift per edge |
 | Render computed DAG diagrams in Vitepress docs | 2 | 0.8 | 5 | 3 | 2.7 | DocumenterSlate pattern; optional once `to_mermaid` exists |
+| Strict node-declared representation mode (deferred) | 3 | 0.5 | 5 | 4 | 1.9 | `set_repr!(dag, node; type=...)` + `equivalence=:strict`; explicit convert or reject |
+| Designate a canonical edge per node (deferred) | 2 | 0.8 | 5 | 3 | 2.7 | Current canonical value is the first edge in topological order |
+| Optional verification on real input | 2 | 0.8 | 5 | 3 | 2.7 | `verify_on=:real|:both`; catches float drift the sample misses |
 
 ## Scope: visualization and diagnostics
 
@@ -59,6 +62,9 @@ Some work should return to TODO instead of staying DONE. Each recurring task has
 - **Regenerated random data.** `data/day00.txt` (200 lines, seed 42) and `example1/data.jl` generating deterministic real/test inputs with an overlapping test fixture.
 - **Docs.** DocumenterVitepress site with a dedicated **Example** tab and a time-vs-memory section; builds to `docs/build/1`.
 - **LLM-facing docs.** `llms.txt` and `DEPS_NOTES.md` (Chairmarks/Graphs/TOML contracts, performance rules, verification gates); `example1/README.jl` and `example1/AGENTS.jl`.
+- **Use-case and equivalence design.** `docs/src/usecases.md`, `docs/src/guarantees.md`, and `docs/superpowers/specs/2026-12-01-equivalence-and-usecases-design.md`.
+- **Semantic equivalence implemented.** `src/equivalence.jl` (`semantic_equal`, recursive over arrays/tuples/named tuples/dicts/sets, float tolerance, NaN/missing, Bool≠number); `tune!` gained `equivalent`, `rtol`, `atol`, `type_warning` keywords and errors that name the edge, both values/types and tolerance; edge-case tests added. Strict node-declared representation remains deferred.
+- **Two more examples.** `examples/mixed_precision.jl` (8-edge Float32/Float64 DAG, tolerance-based verification, type warnings, Pareto) and `examples/self_tuning.jl` (application tunes its own frequency counter; documents that verified losers stay in the source file and the TOML records winner + all timings). Both added to `make check`.
 - **v0.2.0 — self-application.** `scripts/self_tune.jl` tunes AlgoDAG's own topo-sort / DP / backtrack alternatives and saves `plans/self_tune.toml`; winning path is e.g. `[:topo_idx, :dp_array, :backtrack]`. `Makefile` (`make check`) and `scripts/release.sh` re-run self-tuning on every release.
 - **v0.3.0 — memory + Pareto.** Chairmarks `.allocs`/`.bytes` recorded per edge, Pareto frontier over `(time, bytes)` in `TuneResult` and plan TOML, `best_plan(; criterion=:time|:memory|:pareto)` with fastest as default, and Pareto reporting in `example1`.
 

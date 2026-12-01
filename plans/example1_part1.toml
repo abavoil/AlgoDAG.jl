@@ -1,6 +1,6 @@
 start = "lines"
 edges = ["parse_manual", "sort_builtin", "p1_loop"]
-estimated_total_seconds = 7.995775058275058e-6
+estimated_total_seconds = 7.381930630630631e-6
 target = "part1"
 
 [edge_allocations]
@@ -15,23 +15,23 @@ p1_loop = 0
 p1_broadcast = 3
 
 [edge_timings]
-sort_builtin = 3.875e-6
-sort_quick = 1.8541e-5
-p1_zip = 5.885894736842106e-8
-sort_insertion = 4.6333000000000005e-5
-parse_manual = 4.0625000000000005e-6
-sort_merge = 5.5916000000000005e-5
-parse_split = 6.1041e-5
-p1_loop = 5.8275058275058276e-8
-p1_broadcast = 1.7283703703703705e-7
+sort_builtin = 3.1318333333333332e-6
+sort_quick = 1.4583e-5
+p1_zip = 5.890191897654584e-8
+sort_insertion = 4.6250000000000006e-5
+parse_manual = 4.1918e-6
+sort_merge = 5.5792000000000004e-5
+parse_split = 6.0416000000000006e-5
+p1_loop = 5.82972972972973e-8
+p1_broadcast = 1.628148148148148e-7
 
 [[pareto]]
 bytes = 27200
-time = 7.995775058275058e-6
+time = 7.381930630630631e-6
 edges = ["parse_manual", "sort_builtin", "p1_loop"]
 [[pareto]]
 bytes = 16640
-time = 2.266177505827506e-5
+time = 1.88330972972973e-5
 edges = ["parse_manual", "sort_quick", "p1_loop"]
 
 [edge_bytes]
