@@ -1,0 +1,48 @@
+name: Agent-ready task
+description: A small, verifiable task a coding agent can complete in one draft PR
+title: "[Agent] "
+labels: ["agent-ready"]
+body:
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Outcome
+      description: One sentence describing the single result this task delivers.
+      placeholder: Add a Mermaid exporter for ChoiceDAG with per-edge timings.
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: File hints
+      description: Exact files to create or modify, including tests.
+      placeholder: src/visualize.jl, src/AlgoDAG.jl, test/runtests.jl
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Commands or tests that prove the task is done. No vague claims.
+      placeholder: make check passes; to_mermaid(dag, res) returns a String containing "7.4e-6s".
+    validations:
+      required: true
+  - type: dropdown
+    id: size
+    attributes:
+      label: Estimated size
+      description: If larger than 300 lines, split this issue before assigning it.
+      options:
+        - "under 100 lines"
+        - "100-300 lines"
+        - "over 300 lines (split it)"
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: External dependencies
+      description: Keys, services or undocumented setup this task needs. Prefer none.
+      placeholder: None.
+    validations:
+      required: true

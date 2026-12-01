@@ -22,10 +22,12 @@ makedocs(;
     ],
 )
 
-DocumenterVitepress.deploydocs(;
-    repo = "github.com/abavoil/AlgoDAG.jl",
-    target = joinpath(@__DIR__, "build"),
-    branch = "gh-pages",
-    devbranch = "main",
-    push_preview = true,
-)
+if haskey(ENV, "DOCUMENTER_KEY")
+    DocumenterVitepress.deploydocs(;
+        repo = "github.com/abavoil/AlgoDAG.jl",
+        target = joinpath(@__DIR__, "build"),
+        branch = "gh-pages",
+        devbranch = "main",
+        push_preview = true,
+    )
+end
