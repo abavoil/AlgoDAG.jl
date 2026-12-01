@@ -1,6 +1,6 @@
 name = "AlgoDAG"
 uuid = "4d6efa0c-e354-49a8-b8a8-e28003a14006"
-version = "0.2.0"
+version = "0.3.0"
 authors = ["abavoil"]
 
 [deps]
