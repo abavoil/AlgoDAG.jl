@@ -5,6 +5,7 @@ Prioritization uses **AI-RICE** (see scoring below). `TODO → DOING → DONE` b
 **Score = (Impact × Confidence × Data Readiness) / Effort**
 - Impact 1–5, Data Readiness 1–5 (5 = data in hand), Effort 1–5 (higher = costlier), Confidence 0.2–1.0.
 - **Gates** before moving to DOING: **E**val exists · **B**aseline built first · **R**isk reviewed. All must be yes.
+- **Reuse before building.** Before adding a helper, check Base, our current dependencies, and the registry prior art in `DEPS_NOTES.md`. Adopt existing code when it fits without a new dependency or a change in semantics; record it below when it was considered and rejected.
 
 ## Recurring tasks
 
@@ -44,12 +45,25 @@ Some work should return to TODO instead of staying DONE. Each recurring task has
 | Strict node-declared representation mode (deferred) | 3 | 0.5 | 5 | 4 | 1.9 | `set_repr!(dag, node; type=...)` + `equivalence=:strict`; explicit convert or reject |
 | Designate a canonical edge per node (deferred) | 2 | 0.8 | 5 | 3 | 2.7 | Current canonical value is the first edge in topological order |
 | Optional verification on real input | 2 | 0.8 | 5 | 3 | 2.7 | `verify_on=:real|:both`; catches float drift the sample misses |
+| Evaluate `Graphs.bfs_tree` for reachability helpers | 2 | 1.0 | 5 | 2 | 5.0 | Replace `_reachable_from`/`_can_reach` only if it simplifies and does not regress timings |
+| Evaluate `Graphs.dijkstra_shortest_paths` for the DP | 1 | 0.8 | 5 | 3 | 1.3 | Likely reject: needs weight plumbing and vertex→edge mapping; our DP is O(V+E) |
 
 ## Scope: visualization and diagnostics
 
 **In scope (cheap, high signal).** A text view of the DAG — Mermaid on a markdown page, with edge labels showing time/bytes and the winning path marked — is presentation of data `TuneResult` already holds, so it adds no new measurement machinery and is useful to both humans and LLM agents. A docs page explaining which tool answers which question is similarly cheap and prevents misuse.
 
 **Out of scope for the core package (keep as optional scripts).** `@code_warntype`, `@code_llvm`, `Profile`, Cthulhu and PProf are developer tools, not package functionality: adding them as dependencies would bloat `Project.toml` and slow precompilation, their output is Julia-version-specific and brittle to assert in CI, and sampling profilers cannot reliably resolve the ~microsecond edges this package benchmarks. `JET.@test_opt` is already the automatable, CI-safe form of type-stability checking, and Chairmarks already identifies *which* edge is slow or allocating. Interactive plotting (GraphMakie/Makie) adds a large dependency and high time-to-first-plot for a competitive-programming helper; a dependency-free SVG or markdown view covers the same decision-making need. Revisit only if a real workflow is blocked by the missing plot.
+
+## Reuse candidates considered
+
+| What we wrote | Existing option | Decision |
+|---|---|---|
+| `semantic_equal` | `IsApprox.jl`, `StructEquality.jl`, Base `isapprox` | Keep ours: dependency-free, elementwise, explicit Bool/NaN/missing rules. `IsApprox` is more general but matrix/predicate-oriented and would add a dependency for ~30 lines. |
+| DAG shortest-path DP | `Graphs.dijkstra_shortest_paths` | Keep ours for now (TODO above): Dijkstra needs a weight source and a vertex→edge mapping; our DP is O(V+E) and tracks edge ids directly. |
+| Reachability helpers | `Graphs.bfs_tree`, `Graphs.has_path` | Open TODO: both can work on the `_graph` we already build; adopt only if simpler and no timing regression. |
+| `CompiledPlan` tuple + `Base.tail` | `RuntimeGeneratedFunctions`, `FunctionWrappers`, `Unrolled` | Keep ours: plain dispatch is type-stable and needs no dependency. |
+| Bottleneck table + TOML plan | `LinearSolveAutotune` results/plots | Different domain; borrow ideas (Preferences, plotting), not the package. |
+| Aqua/JET/format/docs gates | `Aqua`, `JET`, `JuliaFormatter`, `DocumenterVitepress` | Already reused — no reimplementation. |
 
 ## DOING
 
