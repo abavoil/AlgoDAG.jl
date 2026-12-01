@@ -26,7 +26,8 @@ jobs:
       - run: julia --project=. -e 'using Pkg; Pkg.instantiate()'
       - run: julia --project=. -e 'using Pkg; Pkg.test()'
       - run: julia --project=. -e 'using Pkg; Pkg.add("JuliaFormatter")'
-      - run: julia --project=. -e 'using JuliaFormatter; ok = format("."; overwrite=false); exit(ok ? 0 : 1)'
+      - run: |
+          julia --project=. -e 'using JuliaFormatter; ok = format("."; overwrite=false); exit(ok ? 0 : 1)'
 
   matrix:
     name: Julia ${{ matrix.julia-version }}
