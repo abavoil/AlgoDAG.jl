@@ -16,6 +16,18 @@ Prioritization uses **AI-RICE** (see scoring below). `TODO → DOING → DONE` b
 | Widen JET coverage to saved plans in `example1` | 2 | 0.8 | 5 | 2 | 4.0 | Currently `@test_opt` covers the roundtrip plan |
 | `emit_standalone` helper | 2 | 0.8 | 5 | 2 | 4.0 | Optional per guide |
 | `Preferences.jl` compile-time baked plans | 2 | 0.5 | 5 | 3 | 1.7 | Optional; skip unless asked |
+| Docs page: "Diagnosing slow or heavy edges" | 3 | 1.0 | 5 | 1 | 15.0 | Chairmarks vs `@code_warntype` vs `Profile`: what each answers and when |
+| Markdown/Mermaid DAG view with per-edge time + bytes | 3 | 1.0 | 5 | 2 | 7.5 | Dependency-free `dag_markdown(dag, res)`; mark winning path and Pareto edges |
+| `scripts/diagnose.jl`: `@code_warntype` / `@code_llvm` for one edge | 3 | 1.0 | 5 | 2 | 7.5 | Script only, not a runtime dep; complements existing `JET.@test_opt` |
+| Pareto scatter (time vs bytes) as plain SVG or UnicodePlots | 2 | 0.8 | 5 | 3 | 2.7 | Opt-in script; the table in `TuneResult` already covers the text case |
+| `Profile.@profile` + PProf report for slow tuning paths | 2 | 0.5 | 5 | 3 | 1.7 | Only useful for ms+ work; microsecond edges are better served by Chairmarks |
+| GraphMakie/NetworkLayout interactive DAG plot | 2 | 0.5 | 5 | 5 | 1.0 | Likely out of scope for core: heavy deps and compile latency |
+
+## Scope: visualization and diagnostics
+
+**In scope (cheap, high signal).** A text view of the DAG — Mermaid on a markdown page, with edge labels showing time/bytes and the winning path marked — is presentation of data `TuneResult` already holds, so it adds no new measurement machinery and is useful to both humans and LLM agents. A docs page explaining which tool answers which question is similarly cheap and prevents misuse.
+
+**Out of scope for the core package (keep as optional scripts).** `@code_warntype`, `@code_llvm`, `Profile`, Cthulhu and PProf are developer tools, not package functionality: adding them as dependencies would bloat `Project.toml` and slow precompilation, their output is Julia-version-specific and brittle to assert in CI, and sampling profilers cannot reliably resolve the ~microsecond edges this package benchmarks. `JET.@test_opt` is already the automatable, CI-safe form of type-stability checking, and Chairmarks already identifies *which* edge is slow or allocating. Interactive plotting (GraphMakie/Makie) adds a large dependency and high time-to-first-plot for a competitive-programming helper; a dependency-free SVG or markdown view covers the same decision-making need. Revisit only if a real workflow is blocked by the missing plot.
 
 ## DOING
 
