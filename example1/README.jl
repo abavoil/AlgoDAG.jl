@@ -17,21 +17,21 @@ the baseline you compare the tuned plan against — it is the "before" picture.
 2. A DAG of alternative implementations
 ---------------------------------------
 Break the solution into steps and supply several candidates per step. Nodes
-are named by (value, representation), so :vecs and :sorted_vecs are distinct
+are named by (value, representation), so :pairs and :sorted are distinct
 nodes. A sorted node unlocks cheaper downstream steps.
 
 Candidate steps:
-  * :lines        -> :vecs        : parse the input (hand-written parser)
-  * :vecs         -> :sorted_vecs : hand-written quicksort, merge sort,
+  * :lines        -> :pairs        : parse the input (hand-written parser)
+  * :pairs         -> :sorted : hand-written quicksort, merge sort,
                                    insertion sort
-  * :sorted_vecs  -> :count       : sorted two-pointer, prefix sums
-  * :vecs         -> :count       : naive O(n^2) counting, dict counting
+  * :sorted  -> :count       : sorted two-pointer, prefix sums
+  * :pairs         -> :count       : naive O(n^2) counting, dict counting
 
 Notes on the candidates:
   * quicksort and merge sort are the fast general-purpose sorts.
   * insertion sort is included to show the tuner rejecting a slow option.
-  * naive O(n^2) counting and dict counting work on unsorted :vecs.
-  * sorted two-pointer and prefix sums only apply to :sorted_vecs — this is
+  * naive O(n^2) counting and dict counting work on unsorted :pairs.
+  * sorted two-pointer and prefix sums only apply to :sorted — this is
     the payoff for keeping the two representations as separate nodes.
 
 3. Build and tune

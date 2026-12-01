@@ -1,49 +1,61 @@
 start = "lines"
-edges = ["parse_manual", "sort_builtin", "hist_rle", "p2_rle"]
-estimated_total_seconds = 1.1209166666666668e-5
+edges = ["parse_manual", "sort_inplace!", "p2_sorted_scan"]
+estimated_total_seconds = 7.692424242424241e-6
 target = "part2"
 
 [edge_allocations]
-sort_builtin = 16
-sort_quick = 6
+p2_sorted_scan = 0
 hist_dict = 12
 hist_rle = 16
-sort_insertion = 6
 p2_dict = 0
-parse_manual = 6
+p2_left_counts = 0
 sort_merge = 7990
 parse_split = 2006
+counts_right = 6
 p2_rle = 0
+sort_builtin = 16
+sort_quick = 6
+sort_insertion = 6
+parse_manual = 6
+"sort_inplace!" = 10
 
 [edge_timings]
-sort_builtin = 2.9895000000000003e-6
-sort_quick = 1.2125e-5
-hist_dict = 9.229000000000001e-6
-hist_rle = 2.0000000000000003e-6
-sort_insertion = 4.6292e-5
-p2_dict = 1.68225e-6
-parse_manual = 3.7916666666666666e-6
-sort_merge = 5.8334e-5
-parse_split = 6.0334e-5
-p2_rle = 2.4280000000000003e-6
+p2_sorted_scan = 1.060590909090909e-6
+hist_dict = 9.166500000000001e-6
+hist_rle = 2.4166250000000003e-6
+p2_dict = 1.6916666666666666e-6
+p2_left_counts = 1.105e-6
+sort_merge = 5.8875e-5
+parse_split = 6.0583000000000006e-5
+counts_right = 4.46875e-6
+p2_rle = 2.4958e-6
+sort_builtin = 3.125e-6
+sort_quick = 1.4417000000000001e-5
+sort_insertion = 4.6333000000000005e-5
+parse_manual = 3.881833333333333e-6
+"sort_inplace!" = 2.7500000000000004e-6
 
 [[pareto]]
-bytes = 54656
-time = 1.1209166666666668e-5
-edges = ["parse_manual", "sort_builtin", "hist_rle", "p2_rle"]
+bytes = 18880
+time = 7.692424242424241e-6
+edges = ["parse_manual", "sort_inplace!", "p2_sorted_scan"]
 [[pareto]]
-bytes = 44096
-time = 2.034466666666667e-5
-edges = ["parse_manual", "sort_quick", "hist_rle", "p2_rle"]
+bytes = 16640
+time = 1.9359424242424243e-5
+edges = ["parse_manual", "sort_quick", "p2_sorted_scan"]
 
 [edge_bytes]
-sort_builtin = 18880
-sort_quick = 8320
+p2_sorted_scan = 0
 hist_dict = 35232
 hist_rle = 27456
-sort_insertion = 8320
 p2_dict = 0
-parse_manual = 8320
+p2_left_counts = 0
 sort_merge = 391168
 parse_split = 112320
+counts_right = 17616
 p2_rle = 0
+sort_builtin = 18880
+sort_quick = 8320
+sort_insertion = 8320
+parse_manual = 8320
+"sort_inplace!" = 10560

@@ -1,38 +1,36 @@
 # Example
 
-The Day 1 example in [`examples/day00.jl`](https://github.com/abavoil/AlgoDAG.jl/blob/main/examples/day00.jl) defines several alternative implementations for each step of an Advent of Code-style problem, assembles them into a `ChoiceDAG`, and tunes a saved plan for each part.
+The full showcase is [`example1/example1.jl`](https://github.com/abavoil/AlgoDAG.jl/blob/main/example1/example1.jl): a deliberately slow beginner solution, then a general DAG of alternatives that is verified, benchmarked and reduced to one optimal path per part.
 
 ## The DAG
 
 ```text
-:lines ──parse──▶ :vecs ──sort──▶ :sorted_vecs ──part1──▶ :part1
-                   └────────────────────────────▶ :part2
+:lines ──parse──▶ :pairs ──sort──▶ :sorted ──┬─▶ :part1
+                    │                       └─▶ :part2 (sorted scan)
+                    ├─▶ :hist_dict ─▶ :part2 (dict dot product)
+                    ├─▶ :hist_rle  ─▶ :part2 (two-pointer)
+                    └─▶ :left_counts ─▶ :part2 (no sort at all)
 ```
 
-Two parses (`parse_split`, `parse_manual`), two sorts (`sort_std`, in-place `sort_inplace!`), two part-1 implementations, and three part-2 implementations. The two-pointer part-2 implementation runs only on sorted data, which is why `:vecs` and `:sorted_vecs` are separate nodes.
-
-## Assembling the graph
-
-```julia
-dag = ChoiceDAG(:lines)
-add_edge!(dag, :parse_split,   :lines,       :vecs,        parse_split)
-add_edge!(dag, :parse_manual,  :lines,       :vecs,        parse_manual)
-add_edge!(dag, :sort_std,      :vecs,        :sorted_vecs, sort_std)
-add_edge!(dag, :sort_inplace!, :vecs,        :sorted_vecs, sort_inplace!; mutates=true)
-add_edge!(dag, :p1_broadcast,  :sorted_vecs, :part1,       p1_broadcast)
-add_edge!(dag, :p1_loop,       :sorted_vecs, :part1,       p1_loop)
-add_edge!(dag, :p2_naive,      :vecs,        :part2,       p2_naive)
-add_edge!(dag, :p2_dict,       :vecs,        :part2,       p2_dict)
-add_edge!(dag, :p2_twoptr,     :sorted_vecs, :part2,       p2_two_pointer)
-```
+17 edges: two parsers, five sorters (builtin, in-place, mergesort, quicksort, insertion), three part-1 kernels, and five part-2 paths. Keeping `:pairs` and `:sorted` separate lets the DP choose whether to pay for sorting; the `:left_counts` path skips sorting entirely for part 2.
 
 ## Tune and execute
 
 ```bash
-julia --project examples/day00.jl --tune   # writes plans/day00_part1.toml, plans/day00_part2.toml
-julia --project examples/day00.jl          # loads and runs the saved plans
+julia --project=. example1/example1.jl
 ```
 
-`--tune` requires `tune!` and `load_plan`, which are the current prototype work item in `ROADMAP.md`. The candidate implementations and DAG assembly above are already present in `examples/day00.jl`.
+The script tunes both targets, prints the bottleneck table and Pareto frontier for each, saves `plans/example1_part{1,2}.toml`, then loads the winners into `const` plans and verifies them against the beginner solution.
 
-The sample input is `data/day00_test.txt` (expected answers 11 and 31). `data/day00.txt` is a deterministic stand-in for real problem input; replace it with your own input before tuning.
+## What the tuner picked
+
+With the seeded 500-line input:
+
+| | beginner | tuned path | tuned time | speedup |
+|---|---|---|---|---|
+| part 1 | ~2.94 ms, 2618 allocs | `[:parse_manual, :sort_inplace!, :p1_loop]` | ~6–7 µs, 16 allocs | ~400–500× |
+| part 2 | ~2.49 ms, 1987 allocs | `[:parse_manual, :sort_inplace!, :p2_sorted_scan]` | ~7–8 µs, 16 allocs | ~300–350× |
+
+The winning edges share a theme: parse bytes directly into preallocated `Int` vectors, sort those fresh vectors in place (`mutates=true`), and scan sorted data without building a histogram object. The Pareto frontier also keeps lower-memory alternatives (using `sort_quick`) at roughly twice the time.
+
+The older [`examples/day00.jl`](https://github.com/abavoil/AlgoDAG.jl/blob/main/examples/day00.jl) uses the original Day 1 sample (answers 11/31) and supports `--tune` explicitly.

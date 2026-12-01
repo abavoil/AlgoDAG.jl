@@ -1,6 +1,6 @@
 start = "data"
 edges = ["cast32", "naive_f32"]
-estimated_total_seconds = 8.95586274509804e-6
+estimated_total_seconds = 8.625e-6
 target = "score"
 
 [edge_allocations]
@@ -14,18 +14,18 @@ naive_f32 = 0
 cast32 = 6
 
 [edge_timings]
-naive_f64 = 6.916500000000001e-6
-kahan_f32 = 8.694333333333334e-6
-cast64 = 2.4375e-6
+naive_f64 = 6.944333333333334e-6
+kahan_f32 = 8.708333333333334e-6
+cast64 = 2.398111111111111e-6
 kahan_f64 = 7.819333333333333e-6
-pairwise_f32 = 8.666666666666668e-6
-pairwise_f64 = 7.625e-6
-naive_f32 = 7.708333333333334e-6
-cast32 = 1.247529411764706e-6
+pairwise_f32 = 8.375e-6
+pairwise_f64 = 7.597000000000001e-6
+naive_f32 = 7.75e-6
+cast32 = 8.750000000000001e-7
 
 [[pareto]]
 bytes = 16512
-time = 8.95586274509804e-6
+time = 8.625e-6
 edges = ["cast32", "naive_f32"]
 
 [edge_bytes]
