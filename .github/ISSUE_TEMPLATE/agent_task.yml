@@ -1,7 +1,7 @@
 name: Agent-ready task
 description: A small, verifiable task a coding agent can complete in one draft PR
 title: "[Agent] "
-labels: ["agent-ready"]
+labels: ["status:todo"]
 body:
   - type: textarea
     id: outcome
@@ -25,6 +25,65 @@ body:
       label: Acceptance criteria
       description: Commands or tests that prove the task is done. No vague claims.
       placeholder: make check passes; to_mermaid(dag, res) returns a String containing "7.4e-6s".
+    validations:
+      required: true
+  - type: dropdown
+    id: impact
+    attributes:
+      label: Business Impact (1-5)
+      description: How much does this move the needle? 5 = automates hours of work; 1 = cosmetic polish.
+      options:
+        - "1"
+        - "2"
+        - "3"
+        - "4"
+        - "5"
+    validations:
+      required: true
+  - type: dropdown
+    id: confidence
+    attributes:
+      label: Technical Confidence (0.2-1.0)
+      description: How sure are we the agent can achieve the required behaviour? 1.0 = proven API or simple heuristic; 0.5 = needs custom work; 0.2 = pure R&D.
+      options:
+        - "0.2"
+        - "0.5"
+        - "0.8"
+        - "1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: data_readiness
+    attributes:
+      label: Data Readiness (1-5)
+      description: Do we have the inputs and fixtures now? 5 = clean and accessible; 1 = must acquire or prepare first. If 1, open a data-prep task instead.
+      options:
+        - "1"
+        - "2"
+        - "3"
+        - "4"
+        - "5"
+    validations:
+      required: true
+  - type: dropdown
+    id: effort
+    attributes:
+      label: Effort and Cost (1-5)
+      description: Engineering time plus compute/API/labeling cost. Higher means more expensive.
+      options:
+        - "1"
+        - "2"
+        - "3"
+        - "4"
+        - "5"
+    validations:
+      required: true
+  - type: textarea
+    id: priority
+    attributes:
+      label: Priority score
+      description: Compute Impact * Confidence * Data Readiness / Effort and write the number here.
+      placeholder: "3 * 1.0 * 5 / 2 = 7.5"
     validations:
       required: true
   - type: dropdown

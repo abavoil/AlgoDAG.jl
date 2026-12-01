@@ -14,15 +14,31 @@ Julia package for turning a DAG of alternative implementations into a verified, 
 
 ## Workflow (agentic)
 
-- GitHub Issues are the source of truth for active work. `ROADMAP.md` is a prioritization/design record, not the live board.
-- One issue → one short-lived branch (`agent/issue-N-short-name`) → one **Draft PR** with `Closes #N`. Never push to `main` directly.
-- Pick issues labeled `agent-ready`: one outcome, file hints, runnable acceptance criteria, no external setup. If an issue lacks these, ask before starting.
+- GitHub Issues are the source of truth. `ROADMAP.md` is a design/prioritization record, not the live board. This repo's token lacks `read:project`/`write:project`, so a Projects v2 board cannot be used; the board is encoded as `status:*` labels.
+- Board states: `status:backlog` → `status:todo` → `status:agent-ready` → `status:doing` → `status:in-review` → `status:done`.
+  - `backlog`: unrefined; agents do not touch it.
+  - `todo`: scored with AI-RICE, awaiting triage.
+  - `agent-ready`: one outcome, file hints, runnable acceptance criteria, no external setup — safe to pick up.
+  - `doing`: a branch and Draft PR exist. WIP limit 1–2 per agent.
+  - `in-review`: gates green, awaiting a human. WIP limit 2–3 per reviewer.
+  - `done`: merged to `main` and verified.
+- One issue → one short-lived branch (`agent/issue-N-short-name`) → one Draft PR with `Closes #N`. Never push to `main` directly.
 - Keep diffs small (~200–300 lines). Commit the acceptance check first, then the implementation.
 - Put any task checklist inside the draft PR description; do not commit a `plan.md` or `tasks.md` to the repo.
 - Run `make check` before marking a PR ready. Cheap CI runs on draft pushes; the Julia matrix runs only when ready.
 - Agents may propose, never approve or merge. A human reviews and squashes. If the reviewer cannot explain the change in plain English, it does not ship.
 - Do not edit `.github/workflows/`, security config, or dependency manifests without explicit human approval. Never commit secrets.
 - Releases only after gates pass on `main`; `make release VERSION=x.y.z` re-runs self-tuning, tags and publishes.
+
+## Prioritization (AI-RICE)
+
+Every `status:todo` issue is scored; **Priority = Impact × Confidence × Data Readiness / Effort**. Highest score goes first once the gates below pass.
+
+- **Business Impact (1–5):** how much the change improves this package's job — turning candidate implementations into a verified, zero-overhead plan. 5 = removes a real blocker for LLM-driven solving (verification, plan loading); 1 = cosmetic output or docs polish.
+- **Technical Confidence (0.2–1.0):** how sure we are an agent can deliver it here. 1.0 = a pattern already used in this repo (`Graphs`, `Chairmarks`, `TOML`); 0.5 = needs new API design or cross-file plumbing (e.g. storing `dag` on `TuneResult`); 0.2 = research (generic Pareto solver, interactive DAG UI).
+- **Data Readiness (1–5):** are inputs and fixtures already present? 5 = example data and test inputs under `examples/`; 3 = a fixture must be generated; 1 = external data or secrets needed. If it is 1, open a data-prep issue first and do **not** promote this one.
+- **Effort and Cost (1–5):** engineering time plus compute. Benchmarking-heavy changes cost more because `tune!` runs Chairmarks on every edge; new dependencies and docs-rendering work cost more too.
+- Gates before `status:agent-ready`: a runnable eval exists (a test or `@b` comparison), a baseline exists (current example output), and no unhandled risk (security, new dependency, representation drift).
 
 ## Architecture
 
