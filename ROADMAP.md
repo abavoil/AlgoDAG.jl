@@ -1,5 +1,7 @@
 # Roadmap — AlgoDAG.jl
 
+This is a prioritization and design record, **not** the active backlog. Execution work is tracked in GitHub Issues with the `agent-ready` label, one issue per Draft PR. See `CONTRIBUTING.md`.
+
 Prioritization uses **AI-RICE** (see scoring below). `TODO → DOING → DONE` board; DOING is capped at 1–2 items and each must have a clear exit check.
 
 **Score = (Impact × Confidence × Data Readiness) / Effort**
