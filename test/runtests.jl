@@ -251,5 +251,15 @@ using TOML
         @test v2 == [3, 1, 2]
     end
 
+    @testset "load_plan rejects mismatched start" begin
+        d1 = ChoiceDAG(:a)
+        add_edge!(d1, :e, :a, :b, x -> x + 1)
+        d2 = ChoiceDAG(:c)
+        add_edge!(d2, :e, :c, :b, x -> x * 100)
+        path = joinpath(mktempdir(), "plan.toml")
+        tune!(d1, :b, 1; plan_path = path, seconds_per_edge = 0.001)
+        @test_throws ArgumentError load_plan(d2, path)
+    end
+
     Aqua.test_all(AlgoDAG)
 end
