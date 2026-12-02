@@ -1,7 +1,7 @@
 name: Agent-ready task
 description: A small, verifiable task a coding agent can complete in one draft PR
 title: "[Agent] "
-labels: ["status:todo"]
+labels: []
 body:
   - type: textarea
     id: outcome

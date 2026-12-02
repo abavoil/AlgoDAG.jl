@@ -14,14 +14,13 @@ Julia package for turning a DAG of alternative implementations into a verified, 
 
 ## Workflow (agentic)
 
-- GitHub Issues are the source of truth. `ROADMAP.md` is a design/prioritization record, not the live board. The board is [AlgoDAG.jl Projects v2](https://github.com/users/abavoil/projects/1); its custom **Board** single-select field is authoritative (the reserved `Status` field cannot be edited via API). Mirror the state on the issue with `status:*` labels.
-- Board states: `Backlog` → `Todo` → `Agent-Ready` → `Doing` → `In Review` → `Done` (`status:backlog` → `status:todo` → `status:agent-ready` → `status:doing` → `status:in-review` → `status:done` on issues).
-  - `backlog`: unrefined; agents do not touch it.
-  - `todo`: scored with AI-RICE, awaiting triage.
-  - `agent-ready`: one outcome, file hints, runnable acceptance criteria, no external setup — safe to pick up.
-  - `doing`: a branch and Draft PR exist. WIP limit 1–2 per agent.
-  - `in-review`: gates green, awaiting a human. WIP limit 2–3 per reviewer.
-  - `done`: merged to `main` and verified.
+- GitHub Issues are the source of truth. `ROADMAP.md` is a design/prioritization record, not the live board. Use GitHub's native issue status field; no Projects board is needed.
+- Native statuses: `Backlog` → `Todo` → `In progress` → `In review` → `Done`.
+  - `Backlog`: unrefined; agents do not touch it.
+  - `Todo`: scored with AI-RICE and agent-ready (one outcome, file hints, runnable acceptance criteria, no external setup).
+  - `In progress`: a branch and Draft PR exist. WIP limit 1–2 per agent.
+  - `In review`: gates green, awaiting a human. WIP limit 2–3 per reviewer.
+  - `Done`: merged to `main` and verified.
 - One issue → one short-lived branch (`agent/issue-N-short-name`) → one Draft PR with `Closes #N`. Never push to `main` directly.
 - Keep diffs small (~200–300 lines). Commit the acceptance check first, then the implementation.
 - Put any task checklist inside the draft PR description; do not commit a `plan.md` or `tasks.md` to the repo.
@@ -32,7 +31,7 @@ Julia package for turning a DAG of alternative implementations into a verified, 
 
 ## Prioritization (AI-RICE)
 
-Every `status:todo` issue is scored; **Priority = Impact × Confidence × Data Readiness / Effort**. Highest score goes first once the gates below pass. Prefix every issue title with its score as `[P<value>]`, e.g. `[P7.5] [Agent] Add Mermaid DAG view`, and update the prefix if the score changes.
+Every `Todo` issue is scored; **Priority = Impact × Confidence × Data Readiness / Effort**. Highest score goes first once the gates below pass. Prefix every issue title with its score as `[P<value>]`, e.g. `[P7.5] [Agent] Add Mermaid DAG view`, and update the prefix if the score changes.
 
 - **Business Impact (1–5):** how much the change improves this package's job — turning candidate implementations into a verified, zero-overhead plan. 5 = removes a real blocker for LLM-driven solving (verification, plan loading); 1 = cosmetic output or docs polish.
 - **Technical Confidence (0.2–1.0):** how sure we are an agent can deliver it here. 1.0 = a pattern already used in this repo (`Graphs`, `Chairmarks`, `TOML`); 0.5 = needs new API design or cross-file plumbing (e.g. storing `dag` on `TuneResult`); 0.2 = research (generic Pareto solver, interactive DAG UI).
