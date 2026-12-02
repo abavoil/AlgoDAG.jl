@@ -127,5 +127,22 @@ using TOML
         @test !haskey(get(project, "compat", Dict()), "Preferences")
     end
 
+    @testset "release requires VERSION" begin
+        repo = dirname(@__DIR__)
+        function make_release(args...)
+            out = IOBuffer()
+            cmd = Cmd(Cmd(["make", "-n", "release", args...]); dir = repo)
+            ok = success(pipeline(cmd; stdout = out, stderr = out))
+            return ok, String(take!(out))
+        end
+        ok, out = make_release()
+        @test !ok
+        @test occursin("VERSION", out)
+        ok, out = make_release("VERSION=0.3.2")
+        @test ok
+        @test occursin("scripts/release.sh 0.3.2", out)
+        @test !occursin("0.3.0", out)
+    end
+
     Aqua.test_all(AlgoDAG)
 end
