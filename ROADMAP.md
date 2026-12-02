@@ -2,7 +2,7 @@
 
 This is a prioritization and design record, **not** the active backlog. Execution work is tracked in GitHub Issues with native issue statuses (`Backlog` → `Todo` → `In progress` → `In review` → `Done`), one issue per Draft PR; no Projects board or `agent-ready` label is used. See `CONTRIBUTING.md`.
 
-Prioritization uses **AI-RICE** (see scoring below). `TODO → DOING → DONE` board; DOING is capped at 1–2 items and each must have a clear exit check.
+Prioritization uses **AI-RICE** (see scoring below). Work moves through the native issue statuses `Backlog` → `Todo` → `In progress` → `In review` → `Done`; `In progress` is capped at 1–2 items and each must have a clear exit check.
 
 **Score = (Impact × Confidence × Data Readiness) / Effort**
 - Impact 1–5, Data Readiness 1–5 (5 = data in hand), Effort 1–5 (higher = costlier), Confidence 0.2–1.0.
