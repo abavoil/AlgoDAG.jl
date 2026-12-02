@@ -7,7 +7,7 @@ Julia package for turning a DAG of alternative implementations into a verified, 
 - Setup: `julia --project=. -e 'using Pkg; Pkg.instantiate()'`
 - Tests: `julia --project=. -e 'using Pkg; Pkg.test()'`
 - All gates + self-tuning: `make check`
-- Example: `julia --project=. examples/example1/example1.jl`
+- Example: `julia --project=. examples/example_aoc/example1.jl`
 - Docs: `julia --project=docs docs/make.jl` → `docs/build/1`
 - Release: `make release VERSION=x.y.z`
 - Always run with `--project`.
@@ -39,7 +39,7 @@ Every `Todo` issue is scored; **Priority = Impact × Confidence × Data Readines
 - **Technical Confidence (0.2–1.0):** how sure we are an agent can deliver it here. 1.0 = a pattern already used in this repo (`Graphs`, `Chairmarks`, `TOML`); 0.5 = needs new API design or cross-file plumbing (e.g. storing `dag` on `TuneResult`); 0.2 = research (generic Pareto solver, interactive DAG UI).
 - **Data Readiness (1–5):** are inputs and fixtures already present? 5 = example data and test inputs under `examples/`; 3 = a fixture must be generated; 1 = external data or secrets needed. If it is 1, open a data-prep issue first and do **not** promote this one.
 - **Effort and Cost (1–5):** engineering time plus compute. Benchmarking-heavy changes cost more because `tune!` runs Chairmarks on every edge; new dependencies and docs-rendering work cost more too.
-- Gates before `status:agent-ready`: a runnable eval exists (a test or `@b` comparison), a baseline exists (current example output), and no unhandled risk (security, new dependency, representation drift).
+- Gates before `Todo`: a runnable eval exists (a test or `@b` comparison), a baseline exists (current example output), and no unhandled risk (security, new dependency, representation drift).
 
 ## Architecture
 

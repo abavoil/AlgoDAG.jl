@@ -1,7 +1,7 @@
-# Document file: run `julia --project examples/example1/AGENTS.jl` to print this text.
+# Document file: run `julia --project examples/example_aoc/AGENTS.jl` to print this text.
 println(raw"""
-AGENTS.jl — workflow rules for example1/
-========================================
+AGENTS.jl — workflow rules for example_aoc/
+==========================================
 
 These rules apply when editing or extending anything in this folder.
 
@@ -26,11 +26,11 @@ These rules apply when editing or extending anything in this folder.
    Do not delete it or fold it into the DAG; it is the "before" picture used
    to confirm the tuned plan is both correct and faster.
 
-5. Use --tune to report the optimal path
-   To answer "which implementation is fastest", run the example with --tune
-   and report the chosen EdgeIds from the TuneResult path and the bottleneck
-   table. Do not guess from intuition — quote measured times and the saved
-   TOML plan.
+5. Report the measured optimal path
+   To answer "which implementation is fastest", run the example — every run
+   tunes — and report the chosen EdgeIds from the TuneResult path and the
+   bottleneck table. Do not guess from intuition — quote measured times and
+   the saved TOML plan.
 
 Benchmarking reminders:
    * Time edges through the measure_edge(fn::F, x::X) where {F,X} barrier.
