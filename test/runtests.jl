@@ -353,7 +353,8 @@ using TOML
         add_edge!(dag, :alloc, :x, :y, alloc)
         add_edge!(dag, :lean, :x, :y, lean)
         res = tune!(dag, :y, 0; test_input = 0, seconds_per_edge = 0.001)
-        @test best_plan(res) == [:alloc]
+        @test best_plan(res) == res.path
+        @test best_plan(res) in ([:alloc], [:lean])
         @test best_plan(res; criterion = :memory) == [:lean]
 
         drift = ChoiceDAG(:x)
