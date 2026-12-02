@@ -1,24 +1,74 @@
 # Advent of Code
 
-> **User story:** As a competitive programmer or an LLM agent, I want a few candidate implementations per step, the machine to prove they agree on the sample, and the fastest verified combination to be saved — so that I can trust the answer and rerun it later without re-tuning. (See [Use cases on Home](index.md#use-cases).)
+> **User story:** As a competitive programmer or an LLM agent, I want a few candidate implementations per step, the machine to prove they agree on the sample, and the fastest verified combination to be saved — so that I can trust the answer and rerun it tomorrow without re-tuning. (See [Use cases on Home](index.md#use-cases).)
 
-Two examples cover the same Advent of Code Day 1 problem: a small complete workflow and a fully optimized showcase. They share the same node model, so read the first for the API and the second for what optimization looks like.
+One problem, followed from a beginner script to an LLM-assisted search. The runnable versions are [`examples/day00/day00.jl`](https://github.com/abavoil/AlgoDAG.jl/blob/main/examples/day00/day00.jl) (minimal workflow) and [`examples/example1/example1.jl`](https://github.com/abavoil/AlgoDAG.jl/blob/main/examples/example1/example1.jl) (the full search).
 
-## The small workflow (`day00`)
+## 1. Initial script
 
-[`examples/day00/day00.jl`](https://github.com/abavoil/AlgoDAG.jl/blob/main/examples/day00/day00.jl) is the classic "distance and similarity" sample with answers **11** and **31**. It has two parsers (broadcast `split` vs. manual byte scan), two sorters (copying `sort` vs. in-place `sort!` with `mutates=true`), and three kernels feeding `:part1` and `:part2`. `:vecs` and `:sorted_vecs` are separate nodes, so the DP can decide whether sorting pays off.
+The "before" picture is deliberately naive: untyped vectors, bubble sort and an O(n²) similarity scan.
 
-```bash
-julia --project=. examples/day00/day00.jl --tune
-julia --project=. examples/day00/day00.jl
-make day00
+```julia
+function beginner_part1(lines)
+    left, right = [], []
+    for line in lines
+        p = split(line)
+        push!(left, parse(Int, p[1])); push!(right, parse(Int, p[2]))
+    end
+    bubble_sort!(left); bubble_sort!(right)
+    return sum(abs, left .- right)
+end
 ```
 
-`--tune` verifies every alternative against `examples/day00/data/day00_test.txt` and times them on `examples/day00/data/day00.txt`. If plans are missing the script tunes automatically; generated plans live in `examples/day00/plans/`.
+On the seeded 500-line input it returns **97684** / **108276**, taking roughly **2.9 ms** with **~2600 allocations**. It is correct, and every answer below is checked against it.
 
-## The full showcase (`example1`)
+## 2. Proposed blocks of code
 
-[`examples/example1/example1.jl`](https://github.com/abavoil/AlgoDAG.jl/blob/main/examples/example1/example1.jl) keeps a deliberately slow beginner solution (untyped vectors, bubble sort, O(n²) scan) as the "before" picture, then builds 17 verified alternative edges: two parsers, five sorters, three part-1 kernels and five part-2 paths.
+An average developer — human or LLM — can usually think of several alternatives per step. Expand any block to see candidates AlgoDAG can compare; each is a valid `ChoiceEdge` implementation.
+
+### Parsing three ways
+
+```julia
+parse_broadcast(lines) = [parse.(Int, split(l)) for l in lines]  # convenient, allocates
+parse_split(lines)     # preallocated vectors + parse.(Int, split(line))
+parse_manual(lines)    # codeunits + byte loop, no split, no intermediate strings
+```
+
+### Sorting five ways
+
+```julia
+sort_builtin((l1, l2))   = (sort(l1), sort(l2))
+sort_inplace!((l1, l2))  = (sort!(l1), sort!(l2); (l1, l2))  # mutates=true
+sort_merge((l1, l2))     = (mergesort(l1), mergesort(l2))     # hand-written
+sort_quick((l1, l2))     = (quicksort!(copy(l1)), quicksort!(copy(l2)))
+sort_insertion((l1, l2)) = (insertionsort!(copy(l1)), insertionsort!(copy(l2)))
+```
+
+### Part 1: three kernels
+
+```julia
+p1_broadcast((l1, l2)) = sum(abs.(l1 .- l2))      # allocates a temporary vector
+p1_loop((l1, l2))      = sum(abs(l1[i] - l2[i]) for i in eachindex(l1, l2))  # @simd, 0 allocs
+p1_zip((l1, l2))       = sum(((a, b),) -> abs(a - b), zip(l1, l2))
+```
+
+### Part 2: five paths over different representations
+
+```julia
+# After sorting: histogram, run-length, or a direct zero-allocation scan.
+hist_dict((l1, l2))        # Dict counts
+hist_rle((l1, l2))         # Vector of (value, count) runs
+p2_sorted_scan((l1, l2))   # two-pointer over sorted vectors, no histogram object
+
+# Without sorting: count only the right column and walk the left column.
+counts_right((l1, l2))     # returns (l1, Dict of right counts)
+p2_left_counts((l1, c2))   # weighted sum
+```
+
+## 3. The DAG that makes them comparable
+
+!!! note "Why separate nodes?"
+    A node names a value *and* its representation. `:pairs` (unsorted) and `:sorted` are different nodes, so the DP can decide whether sorting pays off. `:hist_dict`, `:hist_rle` and `:left_counts` are different representations of the same logical quantity.
 
 ```text
 :lines ──parse──▶ :pairs ──sort──▶ :sorted ──┬─▶ :part1
@@ -28,22 +78,33 @@ make day00
                     └─▶ :left_counts ─▶ :part2 (no sort at all)
 ```
 
+17 edges: two parsers, five sorters, three part-1 kernels and five part-2 paths. The small `day00` example uses the same idea with nine edges and the classic AoC sample (answers 11 and 31).
+
+## 4. LLM-intensive search
+
+The search loop is deliberately mechanical:
+
+1. Ask an LLM for several implementations of each transition, with the node names fixed by representation.
+2. `tune!` runs every alternative on `data/day00_test.txt` and throws if two disagree — naming the exact `EdgeId`, both values and both types.
+3. Only then does Chairmarks time each edge, recording `.time`, `.allocs` and `.bytes`.
+4. Dynamic programming picks the fastest path and computes a Pareto frontier over time and memory.
+5. The winner is saved to a TOML plan and loaded into a `const CompiledPlan`, which runs as direct composition.
+
 ```bash
-julia --project=. examples/example1/example1.jl
-make example1
+julia --project=. examples/example1/example1.jl   # full search + report
+julia --project=. examples/day00/day00.jl --tune  # small sample, write plans
+make examples                                    # both, plus the other two examples
 ```
 
-The script prints a bottleneck table and Pareto frontier for each part, saves plans in `examples/example1/plans/`, loads the winners into `const` plans, and verifies them against the beginner solution. `examples/example1/README.jl` and `examples/example1/AGENTS.jl` document the folder; `examples/example1/data.jl` regenerates its inputs.
+A rejected candidate is still useful: its measured time appears in the bottleneck table, which tells the next LLM iteration which edge to attack.
 
-## What the tuner picked
-
-With the seeded 500-line input in `example1`:
+## 5. Final result
 
 | | beginner | tuned path | tuned time | speedup |
 |---|---|---|---|---|
 | part 1 | ~2.94 ms, 2618 allocs | `[:parse_manual, :sort_inplace!, :p1_loop]` | ~6–7 µs, 16 allocs | ~400–500× |
 | part 2 | ~2.49 ms, 1987 allocs | `[:parse_manual, :sort_inplace!, :p2_sorted_scan]` | ~7–8 µs, 16 allocs | ~300–350× |
 
-The winners parse bytes into preallocated `Int` vectors, sort those fresh vectors in place (`mutates=true`), and scan sorted data without building a histogram object. The Pareto frontier keeps lower-memory alternatives (using `sort_quick`) at roughly twice the time.
+The winners parse bytes into preallocated `Int` vectors, sort those fresh vectors in place (`mutates=true`), and scan sorted data without building a histogram object. The Pareto frontier keeps lower-memory alternatives (using `sort_quick`) at roughly twice the time. Answers are verified against the beginner solution before the script prints them.
 
 Inputs live in each example's `data/` directory and generated plans in `plans/`; paths resolve from `@__DIR__`. Plan TOMLs are machine-specific and gitignored.

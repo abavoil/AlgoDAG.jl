@@ -22,6 +22,8 @@ Julia package for turning a DAG of alternative implementations into a verified, 
   - `In review`: gates green, awaiting a human. WIP limit 2–3 per reviewer.
   - `Done`: merged to `main` and verified.
 - One issue → one short-lived branch (`agent/issue-N-short-name`) → one Draft PR with `Closes #N`. Never push to `main` directly.
+- PR titles use Conventional Commits (`feat:`, `fix:`, `feat!:`, `docs:`, `test:`, `ci:`, `chore:`); a PR title linter enforces it, and squash-and-merge makes the title the commit message on `main`.
+- Never edit a changelog in a feature PR. Release notes are generated from PR metadata using `.github/release.yml`; add a three-bullet TL;DR with benchmark impact when publishing a release.
 - Keep diffs small (~200–300 lines). Commit the acceptance check first, then the implementation.
 - Put any task checklist inside the draft PR description; do not commit a `plan.md` or `tasks.md` to the repo.
 - Run `make check` before marking a PR ready. Cheap CI runs on draft pushes; the Julia matrix runs only when ready.
