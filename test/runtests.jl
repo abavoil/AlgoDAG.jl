@@ -261,5 +261,30 @@ using TOML
         @test_throws ArgumentError load_plan(d2, path)
     end
 
+    @testset "renamed example_aoc layout" begin
+        root = dirname(@__DIR__)
+        for rel in (
+            "examples/example_aoc/example_aoc.jl",
+            "examples/example_aoc/README.jl",
+            "examples/example_aoc/AGENTS.jl",
+            "examples/example_aoc/data.jl",
+            "examples/example_aoc/data/data.txt",
+            "examples/example_aoc/data/data_test.txt",
+            "examples/example_aoc/plans/.gitkeep",
+        )
+            @test isfile(joinpath(root, rel))
+        end
+        @test !isdir(joinpath(root, "examples", "example1"))
+        for rel in (
+            "Makefile",
+            "README.md",
+            "examples/README.md",
+            "docs/src/example_aoc.md",
+            "AGENTS.md",
+        )
+            @test !occursin("examples/example1", read(joinpath(root, rel), String))
+        end
+    end
+
     Aqua.test_all(AlgoDAG)
 end
