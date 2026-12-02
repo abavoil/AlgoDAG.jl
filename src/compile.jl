@@ -38,7 +38,6 @@ function load_plan(dag::ChoiceDAG, plan_path::AbstractString)
     data = TOML.parsefile(plan_path)
     ids = Symbol.(String.(data["edges"]))
     target = Symbol(String(data["target"]))
-    isempty(ids) && throw(ArgumentError("plan $plan_path contains no edges"))
     cur = dag.start
     for id in ids
         haskey(dag.edges, id) ||
