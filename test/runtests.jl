@@ -81,6 +81,22 @@ using AlgoDAG
         @test_throws ArgumentError load_plan(dag, bad)
     end
 
+    @testset "zero-edge plan loads as identity" begin
+        dag = ChoiceDAG(:x)
+        path = joinpath(mktempdir(), "identity.toml")
+        tune!(
+            dag,
+            :x,
+            [1];
+            plan_path = path,
+            test_input = [1],
+            expected_test = [1],
+            seconds_per_edge = 0.001,
+        )
+        plan = load_plan(dag, path)
+        @test plan([7]) == [7]
+    end
+
     @testset "semantic equivalence" begin
         @test semantic_equal(1, 1.0)
         @test semantic_equal(1, 1 // 1)
