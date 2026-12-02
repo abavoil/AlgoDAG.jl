@@ -337,5 +337,36 @@ using TOML
         @test length(capped.pareto) <= 2
     end
 
+    @testset "best_plan :memory and default type warning" begin
+        sink = Ref{Any}()
+        acc = Ref(0)
+        alloc(x) = (sink[] = Vector{Int}(undef, 1000); x)
+        function lean(x)
+            s = 0
+            @inbounds for k = 1:100_000
+                s = (s * 48271 + 1) % typemax(Int32)
+            end
+            acc[] = s
+            x
+        end
+        dag = ChoiceDAG(:x)
+        add_edge!(dag, :alloc, :x, :y, alloc)
+        add_edge!(dag, :lean, :x, :y, lean)
+        res = tune!(dag, :y, 0; test_input = 0, seconds_per_edge = 0.001)
+        @test best_plan(res) == [:alloc]
+        @test best_plan(res; criterion = :memory) == [:lean]
+
+        drift = ChoiceDAG(:x)
+        add_edge!(drift, :int, :x, :y, identity)
+        add_edge!(drift, :float, :x, :y, x -> Float64(x))
+        @test_warn "representation drift" tune!(
+            drift,
+            :y,
+            1;
+            test_input = 1,
+            seconds_per_edge = 0.001,
+        )
+    end
+
     Aqua.test_all(AlgoDAG)
 end
