@@ -316,6 +316,25 @@ using TOML
         )
         @test elapsed < 60
         @test length(result.pareto) <= 4
+
+        # Capping must not drop the memory-optimal path (:memory selects by bytes).
+        capped = @test_warn "capped" tune!(
+            dag,
+            Symbol("n", n),
+            0;
+            max_pareto = 2,
+            seconds_per_edge = 0.001,
+        )
+        uncapped = tune!(
+            dag,
+            Symbol("n", n),
+            0;
+            max_pareto = typemax(Int),
+            seconds_per_edge = 0.001,
+        )
+        min_bytes = minimum(p -> p.bytes, uncapped.pareto)
+        @test any(p -> p.bytes == min_bytes, capped.pareto)
+        @test length(capped.pareto) <= 2
     end
 
     Aqua.test_all(AlgoDAG)

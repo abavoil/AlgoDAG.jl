@@ -110,8 +110,13 @@ end
 function _cap_labels(labels::Vector{ParetoOption}, n::Int)
     length(labels) <= n && return labels
     sorted = sort(labels; by = p -> p.time)
-    idxs = unique(round.(Int, range(1, length(sorted); length = n)))
-    return sorted[idxs]
+    idxs = round.(Int, range(1, length(sorted); length = n))
+    # The even spread can miss the lowest-bytes option, which :memory plans select by.
+    min_bytes_idx = argmin([p.bytes for p in sorted])
+    if !(min_bytes_idx in idxs)
+        idxs[end] = min_bytes_idx
+    end
+    return sorted[sort(unique(idxs))]
 end
 
 function _save_plan(res::TuneResult, dag::ChoiceDAG, target::NodeId, path::String)
