@@ -4,12 +4,26 @@ A Julia package for competitive programming workflows: define a DAG of alternati
 
 ## How it works
 
-- A node is a `(logical quantity, data representation)` pair. Keeping `:vecs` and `:sorted_vecs` separate preserves optimal substructure for the DP.
+- A node is a `(logical quantity, data representation)` pair. Keeping `:pairs` and `:sorted` separate preserves optimal substructure for the DP.
 - `ChoiceDAG` and `add_edge!` build the graph; edge ids are unique because saved plans refer to them by name.
 - `tune!` verifies alternatives, times edges with Chairmarks, solves the DAG shortest path, and writes a TOML plan.
 - `CompiledPlan` unrolls the saved function tuple with `Base.tail`, so a `const`-bound plan compiles down to direct composition.
 
-See the [Examples](example.md) overview for four worked examples, starting with the Advent of Code Day 1 setup.
+See the [Examples](example.md) overview for the three worked examples.
+
+## Use cases
+
+### [Advent of Code with an LLM](example_aoc.md)
+
+"As a competitive programmer or LLM agent, I want to write several candidate implementations per step, have the machine prove they agree on the sample, then pick and persist the fastest — so that I can trust the answer and reuse the winner tomorrow without re-tuning."
+
+### [Mixed-precision numerical pipeline](example_mixed_precision.md)
+
+"As a numerical programmer, I want Float32 and Float64 kernels that agree within rounding to count as the same result, while warning me when the types differ — so that I can choose the best time/memory trade-off without silently changing dispatch."
+
+### [Self tuning of AlgoDAG.jl](example_self_tuning.md)
+
+"As a library maintainer, I want to re-tune my own hot helper on every release and bake the winner into the shipped code, so that I always run the fastest verified alternative."
 
 ## What the API provides
 
@@ -20,7 +34,7 @@ See the [Examples](example.md) overview for four worked examples, starting with 
 - Per-edge time and memory metrics with Pareto choices; the fastest path is the default.
 - A documented semantic-equivalence relation, so "same value" is a guarantee rather than an assumption.
 
-The stories behind these features are on [Use cases](usecases.md); the equality contract is on [Guarantees](guarantees.md).
+The equality contract is on [Guarantees](guarantees.md).
 
 ## Time vs memory
 

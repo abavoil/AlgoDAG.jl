@@ -15,14 +15,16 @@ makedocs(;
     ),
     pages = [
         "Home" => "index.md",
-        "Examples" => "example.md",
-        "Day 1" => "example_day00.md",
-        "Optimized AoC" => "example_example1.md",
-        "Mixed precision" => "example_mixed_precision.md",
-        "Self tuning" => "example_self_tuning.md",
-        "Use cases" => "usecases.md",
-        "Guarantees" => "guarantees.md",
-        "API" => "api.md",
+        "Examples" => [
+            "Overview" => "example.md",
+            "Advent of Code" => "example_aoc.md",
+            "Mixed precision" => "example_mixed_precision.md",
+            "Self tuning of AlgoDAG.jl" => "example_self_tuning.md",
+        ],
+        "Reference" => [
+            "API" => "api.md",
+            "Guarantees" => "guarantees.md",
+        ],
     ],
 )
 
