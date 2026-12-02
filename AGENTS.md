@@ -7,7 +7,7 @@ Julia package for turning a DAG of alternative implementations into a verified, 
 - Setup: `julia --project=. -e 'using Pkg; Pkg.instantiate()'`
 - Tests: `julia --project=. -e 'using Pkg; Pkg.test()'`
 - All gates + self-tuning: `make check`
-- Example: `julia --project=. examples/example_aoc/example1.jl`
+- Example: `julia --project=. examples/example_aoc/example_aoc.jl`
 - Docs: `julia --project=docs docs/make.jl` → `docs/build/1`
 - Release: `make release VERSION=x.y.z`
 - Always run with `--project`.

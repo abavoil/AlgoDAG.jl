@@ -50,7 +50,7 @@ It verifies every alternative against the naive iteration on the sample input,
 times every edge with Chairmarks, writes the fastest path to a TOML plan, then
 loads the saved plan with load_plan and executes it.
 
-  julia --project examples/example_aoc/example1.jl
+  julia --project examples/example_aoc/example_aoc.jl
 
 4. Reading the optimal path
 ---------------------------

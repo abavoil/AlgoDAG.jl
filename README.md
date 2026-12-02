@@ -18,10 +18,10 @@ A Julia package for turning a DAG of alternative implementations into a verified
 ```bash
 julia --project=. -e 'using Pkg; Pkg.instantiate()'
 julia --project=. -e 'using Pkg; Pkg.test()'
-julia --project=. examples/example1/example1.jl
+julia --project=. examples/example_aoc/example_aoc.jl
 ```
 
-`examples/example1` is the full showcase: a slow beginner solution, then a 17-edge DAG with hand-written sorting and counting alternatives. It ends with the tuned answers, the winning paths, the bottleneck tables and a before/after speedup report. The mixed-precision, self-tuning and Day 1 examples each live in their own folder under `examples/`; see [examples/README.md](examples/README.md).
+`examples/example_aoc` is the full showcase: a slow beginner solution, then a 17-edge DAG with hand-written sorting and counting alternatives. It ends with the tuned answers, the winning paths, the bottleneck tables and a before/after speedup report. The mixed-precision, self-tuning and Day 1 examples each live in their own folder under `examples/`; see [examples/README.md](examples/README.md).
 
 ## Repository layout
 

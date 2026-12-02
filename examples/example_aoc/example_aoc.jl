@@ -319,7 +319,7 @@ res1 = AlgoDAG.tune!(
     dag,
     :part1,
     real_lines;
-    plan_path = joinpath(@__DIR__, "plans", "example1_part1.toml"),
+    plan_path = joinpath(@__DIR__, "plans", "example_aoc_part1.toml"),
     test_input = test_lines,
     expected_test = 11,
     seconds_per_edge = 0.01,
@@ -328,7 +328,7 @@ res2 = AlgoDAG.tune!(
     dag,
     :part2,
     real_lines;
-    plan_path = joinpath(@__DIR__, "plans", "example1_part2.toml"),
+    plan_path = joinpath(@__DIR__, "plans", "example_aoc_part2.toml"),
     test_input = test_lines,
     expected_test = 13,
     seconds_per_edge = 0.01,
@@ -370,8 +370,8 @@ for (k, p) in enumerate(res2.pareto)
     )
 end
 
-const PLAN1 = AlgoDAG.load_plan(dag, joinpath(@__DIR__, "plans", "example1_part1.toml"))
-const PLAN2 = AlgoDAG.load_plan(dag, joinpath(@__DIR__, "plans", "example1_part2.toml"))
+const PLAN1 = AlgoDAG.load_plan(dag, joinpath(@__DIR__, "plans", "example_aoc_part1.toml"))
+const PLAN2 = AlgoDAG.load_plan(dag, joinpath(@__DIR__, "plans", "example_aoc_part2.toml"))
 @test PLAN1(test_lines) == 11
 @test PLAN2(test_lines) == 13
 @test PLAN1(real_lines) == beginner_part1(real_lines)

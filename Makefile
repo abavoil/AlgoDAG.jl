@@ -13,7 +13,7 @@ day00:
 	julia --project=. examples/day00/day00.jl --tune
 
 example_aoc:
-	julia --project=. examples/example_aoc/example1.jl
+	julia --project=. examples/example_aoc/example_aoc.jl
 
 mixed-precision:
 	julia --project=. examples/mixed_precision/mixed_precision.jl
