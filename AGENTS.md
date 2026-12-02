@@ -14,8 +14,8 @@ Julia package for turning a DAG of alternative implementations into a verified, 
 
 ## Workflow (agentic)
 
-- GitHub Issues are the source of truth. `ROADMAP.md` is a design/prioritization record, not the live board. This repo's token lacks `read:project`/`write:project`, so a Projects v2 board cannot be used; the board is encoded as `status:*` labels.
-- Board states: `status:backlog` → `status:todo` → `status:agent-ready` → `status:doing` → `status:in-review` → `status:done`.
+- GitHub Issues are the source of truth. `ROADMAP.md` is a design/prioritization record, not the live board. The board is [AlgoDAG.jl Projects v2](https://github.com/users/abavoil/projects/1); its custom **Board** single-select field is authoritative (the reserved `Status` field cannot be edited via API). Mirror the state on the issue with `status:*` labels.
+- Board states: `Backlog` → `Todo` → `Agent-Ready` → `Doing` → `In Review` → `Done` (`status:backlog` → `status:todo` → `status:agent-ready` → `status:doing` → `status:in-review` → `status:done` on issues).
   - `backlog`: unrefined; agents do not touch it.
   - `todo`: scored with AI-RICE, awaiting triage.
   - `agent-ready`: one outcome, file hints, runnable acceptance criteria, no external setup — safe to pick up.
