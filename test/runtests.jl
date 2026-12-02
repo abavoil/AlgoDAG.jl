@@ -286,5 +286,29 @@ using TOML
         end
     end
 
+    @testset "Pareto frontier growth is bounded" begin
+        # 20 layers of two alternatives: one fast/high-bytes, one slow/low-bytes.
+        # Uncapped, the frontier doubles every layer (2^20) and prune is O(n^2).
+        sink = Ref{Any}()
+        fast_edge(x) = (sink[] = Vector{Int}(undef, 1000); x)  # fast, allocates
+        slow_edge(x) =
+            (s = 0; @inbounds for k in 1:100_000; s += k end; x)  # slow, no allocations
+        n = 20
+        dag = ChoiceDAG(:n0)
+        for i in 0:(n-1)
+            add_edge!(dag, Symbol("fast", i), Symbol("n", i), Symbol("n", i+1), fast_edge)
+            add_edge!(dag, Symbol("slow", i), Symbol("n", i), Symbol("n", i+1), slow_edge)
+        end
+        elapsed = @elapsed result = @test_warn "capped" tune!(
+            dag,
+            Symbol("n", n),
+            0;
+            max_pareto = 4,
+            seconds_per_edge = 0.001,
+        )
+        @test elapsed < 60
+        @test length(result.pareto) <= 4
+    end
+
     Aqua.test_all(AlgoDAG)
 end
