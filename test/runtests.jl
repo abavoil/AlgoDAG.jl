@@ -290,12 +290,20 @@ using TOML
         # 20 layers of two alternatives: one fast/high-bytes, one slow/low-bytes.
         # Uncapped, the frontier doubles every layer (2^20) and prune is O(n^2).
         sink = Ref{Any}()
+        acc = Ref(0)
         fast_edge(x) = (sink[] = Vector{Int}(undef, 1000); x)  # fast, allocates
-        slow_edge(x) =
-            (s = 0; @inbounds for k in 1:100_000; s += k end; x)  # slow, no allocations
+        # Serial-dependency LCG: genuinely slow, few bytes, not strength-reduced by LLVM.
+        slow_edge(x) = begin
+            s = 0
+            @inbounds for k = 1:100_000
+                s = (s * 48271 + 1) % typemax(Int32)
+            end
+            acc[] = s
+            x
+        end
         n = 20
         dag = ChoiceDAG(:n0)
-        for i in 0:(n-1)
+        for i = 0:(n-1)
             add_edge!(dag, Symbol("fast", i), Symbol("n", i), Symbol("n", i+1), fast_edge)
             add_edge!(dag, Symbol("slow", i), Symbol("n", i), Symbol("n", i+1), slow_edge)
         end
