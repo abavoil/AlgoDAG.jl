@@ -172,5 +172,67 @@ using TOML
         )
     end
 
+    @testset "cycles, plan validation, mutating edges" begin
+        # 1. tune! rejects a cyclic DAG at the cycle guard.
+        cyclic = ChoiceDAG(:a)
+        add_edge!(cyclic, :ab, :a, :b, identity)
+        add_edge!(cyclic, :ba, :b, :a, identity)
+        @test !is_acyclic(cyclic)
+        cyc_err = try
+            tune!(cyclic, :a, [1])
+            nothing
+        catch e
+            e
+        end
+        @test cyc_err isa ArgumentError
+        @test occursin("cycle", sprint(showerror, cyc_err))
+
+        # 2. load_plan validates that saved edges chain from start to target.
+        good = ChoiceDAG(:x)
+        add_edge!(good, :ab, :x, :y, identity)
+        add_edge!(good, :bc, :y, :z, identity)
+        plan_path = joinpath(mktempdir(), "plan.toml")
+        tune!(good, :z, [1]; plan_path, test_input = [1], seconds_per_edge = 0.001)
+        @test load_plan(good, plan_path)([1]) == [1]  # plan itself is valid
+
+        broken_chain = ChoiceDAG(:x)
+        add_edge!(broken_chain, :ab, :x, :y, identity)
+        add_edge!(broken_chain, :bc, :q, :z, identity)  # :bc.src != :y
+        chain_err = try
+            load_plan(broken_chain, plan_path)
+            nothing
+        catch e
+            e
+        end
+        @test chain_err isa ArgumentError
+        @test occursin("previous edge", sprint(showerror, chain_err))
+
+        broken_target = ChoiceDAG(:x)
+        add_edge!(broken_target, :ab, :x, :y, identity)
+        add_edge!(broken_target, :bc, :y, :w, identity)  # ends at :w, plan target is :z
+        target_err = try
+            load_plan(broken_target, plan_path)
+            nothing
+        catch e
+            e
+        end
+        @test target_err isa ArgumentError
+        @test occursin("declares target", sprint(showerror, target_err))
+
+        # 3. measure_edge(mutates=true) runs on a deepcopy, leaving caller input intact.
+        calls = Ref(0)
+        x = [1, 2, 3]
+        snapshot = copy(x)
+        m = measure_edge(
+            v -> (calls[] += 1; v[1] = 99; v),
+            x;
+            mutates = true,
+            seconds = 0.01,
+        )
+        @test calls[] > 0
+        @test x == snapshot
+        @test m.time >= 0
+    end
+
     Aqua.test_all(AlgoDAG)
 end
