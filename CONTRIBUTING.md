@@ -4,7 +4,7 @@ This repository uses an agentic, review-first workflow. Agents propose changes; 
 
 ## Source of truth
 
-- **GitHub Issues + Projects** hold the active backlog. `ROADMAP.md` is a prioritization and design record, not the live board.
+- **GitHub Issues** are the source of truth for the active backlog, tracked with native issue statuses (`Backlog` → `Todo` → `In progress` → `In review` → `Done`); no Projects board or `agent-ready` label is used. `ROADMAP.md` is a prioritization and design record, not the live board.
 - **A short checklist in the draft PR description** is the agent's working memory. Keep it in the PR, not in a separate tracked file.
 
 ## Issue contract

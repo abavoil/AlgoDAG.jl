@@ -1,8 +1,8 @@
 # Roadmap — AlgoDAG.jl
 
-This is a prioritization and design record, **not** the active backlog. Execution work is tracked in GitHub Issues with the `agent-ready` label, one issue per Draft PR. See `CONTRIBUTING.md`.
+This is a prioritization and design record, **not** the active backlog. Execution work is tracked in GitHub Issues with native issue statuses (`Backlog` → `Todo` → `In progress` → `In review` → `Done`), one issue per Draft PR; no Projects board or `agent-ready` label is used. See `CONTRIBUTING.md`.
 
-Prioritization uses **AI-RICE** (see scoring below). `TODO → DOING → DONE` board; DOING is capped at 1–2 items and each must have a clear exit check.
+Prioritization uses **AI-RICE** (see scoring below). Work moves through the native issue statuses `Backlog` → `Todo` → `In progress` → `In review` → `Done`; `In progress` is capped at 1–2 items and each must have a clear exit check.
 
 **Score = (Impact × Confidence × Data Readiness) / Effort**
 - Impact 1–5, Data Readiness 1–5 (5 = data in hand), Effort 1–5 (higher = costlier), Confidence 0.2–1.0.
@@ -74,9 +74,9 @@ Some work should return to TODO instead of staying DONE. Each recurring task has
 
 - **v0.1.0 — working prototype.** `Project.toml` with compat + test extras, `src` module, `ChoiceDAG`/`add_edge!`/`is_acyclic`, `tune!` with verification and structured `TuneResult`, `measure_edge` function barrier, DAG shortest-path DP, TOML persistence, `compile_plan`/`load_plan`, `JET.@test_opt` + Aqua + docstrings. `Pkg.test()` passes 32 tests.
 - **example1 folder.** Deliberately slow beginner first iteration (untyped vectors, bubble sort, O(n²) scan), then a general DAG over `:lines → :pairs → :sorted → {part1, hist_dict/hist_rle} → {part1, part2}` with hand-written mergesort, quicksort, insertion sort, dict and run-length histograms, and three part-1 implementations. Reports the optimal paths and verified answers (11/13 on the fixture).
-- **Regenerated random data.** `examples/day00/data/day00.txt` (200 lines, seed 42) and `examples/example1/data.jl` generating deterministic real/test inputs with an overlapping test fixture.
+- **Regenerated random data.** `examples/day00/data/day00.txt` (200 lines, seed 42) and `examples/example_aoc/data.jl` generating deterministic real/test inputs with an overlapping test fixture.
 - **Docs.** DocumenterVitepress site with a dedicated **Example** tab and a time-vs-memory section; builds to `docs/build/1`.
-- **LLM-facing docs.** `llms.txt` and `DEPS_NOTES.md` (Chairmarks/Graphs/TOML contracts, performance rules, verification gates); `examples/example1/README.jl` and `examples/example1/AGENTS.jl`.
+- **LLM-facing docs.** `llms.txt` and `DEPS_NOTES.md` (Chairmarks/Graphs/TOML contracts, performance rules, verification gates); `examples/example_aoc/README.jl` and `examples/example_aoc/AGENTS.jl`.
 - **Use-case and equivalence design.** `docs/src/usecases.md`, `docs/src/guarantees.md`, and `docs/superpowers/specs/2026-12-01-equivalence-and-usecases-design.md`.
 - **Semantic equivalence implemented.** `src/equivalence.jl` (`semantic_equal`, recursive over arrays/tuples/named tuples/dicts/sets, float tolerance, NaN/missing, Bool≠number); `tune!` gained `equivalent`, `rtol`, `atol`, `type_warning` keywords and errors that name the edge, both values/types and tolerance; edge-case tests added. Strict node-declared representation remains deferred.
 - **Two more examples.** `examples/mixed_precision/` (8-edge Float32/Float64 DAG, tolerance-based verification, type warnings, Pareto) and `examples/self_tuning/` (application tunes its own frequency counter; documents that verified losers stay in the source file and the TOML records winner + all timings). Both added to `make check`.
