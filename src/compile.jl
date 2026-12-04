@@ -32,7 +32,7 @@ end
 
 """    load_plan(dag, plan_path) -> CompiledPlan
 
-Load a TOML plan, validate that its edges chain from `dag.start` to the saved target, and return an executable plan.
+Load a TOML plan, validate its saved start against `dag.start` and that its edges chain to the saved target, and return an executable plan.
 
 ```julia
 const PLAN = load_plan(dag, "examples/day00/plans/day00_part1.toml")
@@ -43,6 +43,12 @@ function load_plan(dag::ChoiceDAG, plan_path::AbstractString)
     data = TOML.parsefile(plan_path)
     ids = Symbol[Symbol(String(s)) for s in data["edges"]]
     target = Symbol(String(data["target"]))
+    saved_start = String(data["start"])
+    saved_start == String(dag.start) || throw(
+        ArgumentError(
+            "plan $plan_path was saved from start $saved_start but dag.start is $(dag.start)",
+        ),
+    )
     cur = dag.start
     for id in ids
         haskey(dag.edges, id) ||
