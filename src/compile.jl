@@ -36,7 +36,7 @@ PLAN(lines)
 """
 function load_plan(dag::ChoiceDAG, plan_path::AbstractString)
     data = TOML.parsefile(plan_path)
-    ids = Symbol.(String.(data["edges"]))
+    ids = Symbol[Symbol(String(s)) for s in data["edges"]]
     target = Symbol(String(data["target"]))
     cur = dag.start
     for id in ids
