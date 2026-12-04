@@ -2,7 +2,7 @@
 
 > **User story:** As a competitive programmer or an LLM agent, I want a few candidate implementations per step, the machine to prove they agree on the sample, and the fastest verified combination to be saved — so that I can trust the answer and rerun it tomorrow without re-tuning. (See [Use cases on Home](index.md#use-cases).)
 
-One problem, followed from a beginner script to an LLM-assisted search. The runnable versions are [`examples/day00/day00.jl`](https://github.com/abavoil/AlgoDAG.jl/blob/main/examples/day00/day00.jl) (minimal workflow) and [`examples/example1/example1.jl`](https://github.com/abavoil/AlgoDAG.jl/blob/main/examples/example1/example1.jl) (the full search).
+One problem, followed from a beginner script to an LLM-assisted search. The runnable versions are [`examples/day00/day00.jl`](https://github.com/abavoil/AlgoDAG.jl/blob/main/examples/day00/day00.jl) (minimal workflow) and [`examples/example_aoc/example_aoc.jl`](https://github.com/abavoil/AlgoDAG.jl/blob/main/examples/example_aoc/example_aoc.jl) (the full search).
 
 ## 1. Initial script
 
@@ -91,7 +91,7 @@ The search loop is deliberately mechanical:
 5. The winner is saved to a TOML plan and loaded into a `const CompiledPlan`, which runs as direct composition.
 
 ```bash
-julia --project=. examples/example1/example1.jl   # full search + report
+julia --project=. examples/example_aoc/example_aoc.jl # full search + report
 julia --project=. examples/day00/day00.jl --tune  # small sample, write plans
 make examples                                    # both, plus the other two examples
 ```

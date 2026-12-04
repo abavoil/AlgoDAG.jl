@@ -1,4 +1,4 @@
-.PHONY: test fmt docs day00 example1 mixed-precision self-tuning-example examples self-tune check release
+.PHONY: test fmt docs day00 example_aoc mixed-precision self-tuning-example examples self-tune check release
 
 test:
 	julia --project=. -e 'using Pkg; Pkg.test()'
@@ -12,8 +12,8 @@ docs:
 day00:
 	julia --project=. examples/day00/day00.jl --tune
 
-example1:
-	julia --project=. examples/example1/example1.jl
+example_aoc:
+	julia --project=. examples/example_aoc/example_aoc.jl
 
 mixed-precision:
 	julia --project=. examples/mixed_precision/mixed_precision.jl
@@ -21,7 +21,7 @@ mixed-precision:
 self-tuning-example:
 	julia --project=. examples/self_tuning/self_tuning.jl
 
-examples: day00 example1 mixed-precision self-tuning-example
+examples: day00 example_aoc mixed-precision self-tuning-example
 
 self-tune:
 	julia --project=. scripts/self_tune.jl
