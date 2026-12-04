@@ -159,7 +159,8 @@ function tune!(
     type_warning in (:warn, :error, :none) || throw(
         ArgumentError("type_warning must be :warn, :error or :none, got $type_warning"),
     )
-    expected_test !== nothing && test_input === nothing &&
+    expected_test !== nothing &&
+        test_input === nothing &&
         throw(ArgumentError("expected_test requires test_input to verify against"))
     compare(a, b) =
         equivalent === semantic_equal ? semantic_equal(a, b; rtol, atol) : equivalent(a, b)
