@@ -2,7 +2,6 @@ module AlgoDAG
 
 using Chairmarks
 using Graphs
-using Preferences
 using TOML
 
 include("equivalence.jl")

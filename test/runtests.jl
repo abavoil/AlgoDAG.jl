@@ -2,6 +2,7 @@ using Test
 using Aqua
 using JET
 using AlgoDAG
+using TOML
 
 @testset "AlgoDAG.jl" begin
     @testset "graph" begin
@@ -118,6 +119,12 @@ using AlgoDAG
 
     @testset "release script staging" begin
         @test success(`bash $(joinpath(@__DIR__, "release_staging.sh"))`)
+    end
+
+    @testset "Preferences is not a direct dependency" begin
+        project = TOML.parsefile(joinpath(@__DIR__, "..", "Project.toml"))
+        @test !haskey(get(project, "deps", Dict()), "Preferences")
+        @test !haskey(get(project, "compat", Dict()), "Preferences")
     end
 
     Aqua.test_all(AlgoDAG)
