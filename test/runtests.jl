@@ -286,5 +286,88 @@ using TOML
         end
     end
 
+    @testset "Pareto frontier growth is bounded" begin
+        # 20 layers of two alternatives: one fast/high-bytes, one slow/low-bytes.
+        # Uncapped, the frontier doubles every layer (2^20) and prune is O(n^2).
+        sink = Ref{Any}()
+        acc = Ref(0)
+        fast_edge(x) = (sink[] = Vector{Int}(undef, 1000); x)  # fast, allocates
+        # Serial-dependency LCG: genuinely slow, few bytes, not strength-reduced by LLVM.
+        slow_edge(x) = begin
+            s = 0
+            @inbounds for k = 1:100_000
+                s = (s * 48271 + 1) % typemax(Int32)
+            end
+            acc[] = s
+            x
+        end
+        n = 20
+        dag = ChoiceDAG(:n0)
+        for i = 0:(n-1)
+            add_edge!(dag, Symbol("fast", i), Symbol("n", i), Symbol("n", i+1), fast_edge)
+            add_edge!(dag, Symbol("slow", i), Symbol("n", i), Symbol("n", i+1), slow_edge)
+        end
+        elapsed = @elapsed result = @test_warn "capped" tune!(
+            dag,
+            Symbol("n", n),
+            0;
+            max_pareto = 4,
+            seconds_per_edge = 0.001,
+        )
+        @test elapsed < 60
+        @test length(result.pareto) <= 4
+
+        # Capping must not drop the memory-optimal path (:memory selects by bytes).
+        capped = @test_warn "capped" tune!(
+            dag,
+            Symbol("n", n),
+            0;
+            max_pareto = 2,
+            seconds_per_edge = 0.001,
+        )
+        uncapped = tune!(
+            dag,
+            Symbol("n", n),
+            0;
+            max_pareto = typemax(Int),
+            seconds_per_edge = 0.001,
+        )
+        min_bytes = minimum(p -> p.bytes, uncapped.pareto)
+        @test any(p -> p.bytes == min_bytes, capped.pareto)
+        @test length(capped.pareto) <= 2
+    end
+
+    @testset "best_plan :memory and default type warning" begin
+        sink = Ref{Any}()
+        acc = Ref(0)
+        alloc(x) = (sink[] = Vector{Int}(undef, 1000); x)
+        function lean(x)
+            s = 0
+            @inbounds for k = 1:100_000
+                s = (s * 48271 + 1) % typemax(Int32)
+            end
+            acc[] = s
+            x
+        end
+        dag = ChoiceDAG(:x)
+        add_edge!(dag, :alloc, :x, :y, alloc)
+        add_edge!(dag, :lean, :x, :y, lean)
+        res = tune!(dag, :y, 0; test_input = 0, seconds_per_edge = 0.001)
+        @test best_plan(res) == res.path
+        @test best_plan(res) in ([:alloc], [:lean])
+        @test best_plan(res; criterion = :memory) == [:lean]
+
+        drift = ChoiceDAG(:x)
+        add_edge!(drift, :int, :x, :y, identity)
+        add_edge!(drift, :float, :x, :y, x -> Float64(x))
+        @test_warn "representation drift" tune!(
+            drift,
+            :y,
+            1;
+            test_input = 1,
+            seconds_per_edge = 0.001,
+        )
+    end
+
     Aqua.test_all(AlgoDAG)
 end

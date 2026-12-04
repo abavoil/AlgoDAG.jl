@@ -105,6 +105,20 @@ function _prune(labels::Vector{ParetoOption})
     return kept
 end
 
+# Keep at most n non-dominated options, preserving both extremes (fastest, lowest-bytes)
+# and evenly spacing the rest. This bounds the DP when the true frontier is exponential.
+function _cap_labels(labels::Vector{ParetoOption}, n::Int)
+    length(labels) <= n && return labels
+    sorted = sort(labels; by = p -> p.time)
+    idxs = round.(Int, range(1, length(sorted); length = n))
+    # The even spread can miss the lowest-bytes option, which :memory plans select by.
+    min_bytes_idx = argmin([p.bytes for p in sorted])
+    if !(min_bytes_idx in idxs)
+        idxs[end] = min_bytes_idx
+    end
+    return sorted[sort(unique(idxs))]
+end
+
 function _save_plan(res::TuneResult, dag::ChoiceDAG, target::NodeId, path::String)
     mkpath(dirname(path))
     data = Dict{String,Any}(
@@ -129,9 +143,11 @@ function _save_plan(res::TuneResult, dag::ChoiceDAG, target::NodeId, path::Strin
     return nothing
 end
 
-"""    tune!(dag, target, real_input; plan_path=nothing, test_input=nothing, expected_test=nothing, seconds_per_edge=0.05, verify_all_edges=true, equivalent=semantic_equal, rtol=1e-8, atol=1e-10, type_warning=:warn) -> TuneResult
+"""    tune!(dag, target, real_input; plan_path=nothing, test_input=nothing, expected_test=nothing, seconds_per_edge=0.05, verify_all_edges=true, equivalent=semantic_equal, rtol=1e-8, atol=1e-10, type_warning=:warn, max_pareto=32) -> TuneResult
 
 Verify alternatives on `test_input`, benchmark every relevant edge, solve the fastest path, compute the time/memory Pareto frontier, and optionally save a TOML plan.
+
+`max_pareto` bounds the frontier kept at each node (default 32). When a node exceeds it, `tune!` warns once and keeps a spread of up to `max_pareto` options — the fastest, the lowest-bytes, and evenly spaced options in between. An uncapped DAG with `n` independent time/bytes trade-offs grows as 2^n; the cap keeps tuning bounded. Pass `typemax(Int)` to disable it.
 
 Verification uses [`semantic_equal`](@ref) by default: equal values of different numeric types agree, floats use `rtol`/`atol`, and different concrete types for equivalent values emit a `type_warning` (`:warn`, `:error`, or `:none`). Pass a two-argument callable as `equivalent` to replace the relation entirely.
 
@@ -155,6 +171,7 @@ function tune!(
     rtol::Real = 1e-8,
     atol::Real = 1e-10,
     type_warning::Symbol = :warn,
+    max_pareto::Int = 32,
 )
     type_warning in (:warn, :error, :none) || throw(
         ArgumentError("type_warning must be :warn, :error or :none, got $type_warning"),
@@ -162,6 +179,7 @@ function tune!(
     expected_test !== nothing &&
         test_input === nothing &&
         throw(ArgumentError("expected_test requires test_input to verify against"))
+    max_pareto >= 1 || throw(ArgumentError("max_pareto must be >= 1, got $max_pareto"))
     compare(a, b) =
         equivalent === semantic_equal ? semantic_equal(a, b; rtol, atol) : equivalent(a, b)
     function check_type(e::ChoiceEdge, expected, got)
@@ -269,9 +287,24 @@ function tune!(
     # Pareto frontier over (time, bytes) across all reachable paths.
     labels = Dict{NodeId,Vector{ParetoOption}}(n => ParetoOption[] for n in relevant)
     push!(labels[dag.start], ParetoOption(EdgeId[], 0.0, 0))
+    warned = false
     for u in topo
-        isempty(labels[u]) && continue
-        for lab in labels[u]
+        # Every predecessor of u is processed already, so its labels are complete:
+        # prune/cap once here rather than re-pruning every node at every step.
+        options = _prune(labels[u])
+        if length(options) > max_pareto
+            dropped = length(options) - max_pareto
+            options = _cap_labels(options, max_pareto)
+            if !warned
+                @warn "Pareto frontier capped at max_pareto=$max_pareto labels per node " *
+                      "(node $u exceeded the cap by $dropped options); raise max_pareto " *
+                      "to keep more time/memory trade-offs"
+                warned = true
+            end
+        end
+        labels[u] = options
+        isempty(options) && continue
+        for lab in options
             for e in dag.adj[u]
                 e.dst in relevant || continue
                 push!(
@@ -283,9 +316,6 @@ function tune!(
                     ),
                 )
             end
-        end
-        for n in relevant
-            labels[n] = _prune(labels[n])
         end
     end
     pareto = sort(labels[target]; by = p -> p.time)
