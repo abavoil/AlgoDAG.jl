@@ -234,5 +234,22 @@ using TOML
         @test m.time >= 0
     end
 
+    @testset "compiled plan honours mutates" begin
+        dag = ChoiceDAG(:x)
+        add_edge!(dag, :s, :x, :y, sort!; mutates = true)
+        plan = compile_plan(dag, [:s])
+        v = [3, 1, 2]
+        @test plan(v) == [1, 2, 3]
+        @test v == [3, 1, 2]
+
+        dag2 = ChoiceDAG(:x)
+        add_edge!(dag2, :id, :x, :mid, identity)
+        add_edge!(dag2, :s, :mid, :y, sort!; mutates = true)
+        plan2 = compile_plan(dag2, [:id, :s])
+        v2 = [3, 1, 2]
+        @test plan2(v2) == [1, 2, 3]
+        @test v2 == [3, 1, 2]
+    end
+
     Aqua.test_all(AlgoDAG)
 end

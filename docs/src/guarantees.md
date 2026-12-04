@@ -20,7 +20,7 @@ A stricter mode is planned: nodes will be able to declare an expected representa
 1. `expected_test` is checked at the target node.
 2. Saved plans reference known edge ids and chain from `start` to the declared target; `load_plan` rejects broken chains.
 3. Loaded plans are type-stable — enforced with `JET.@test_opt` in the test suite.
-4. `mutates=true` edges are verified and benchmarked on fresh copies, so input data is not corrupted.
+4. `mutates=true` edges are verified and benchmarked on fresh copies, and compiled plans deepcopy the input before each mutating edge, so execution matches tuning and input data is not corrupted.
 5. Input determinism is the caller's responsibility: `tune!` never seeds or advances the global RNG.
 
 ## What is not guaranteed

@@ -14,6 +14,8 @@ end
 
 Build a zero-overhead plan from ordered edge ids.
 
+`mutates=true` edges get a deepcopy barrier, matching `tune!`, so execution never corrupts the caller's input.
+
 ```julia
 dag = ChoiceDAG(:a)
 add_edge!(dag, :inc, :a, :b, x -> x + 1)
@@ -21,8 +23,11 @@ plan = compile_plan(dag, [:inc])
 plan(1)  # 2
 ```
 """
+_barrier(fn::F) where {F} = x -> fn(deepcopy(x))
+_compiled_fn(e::ChoiceEdge) = e.mutates ? _barrier(e.fn) : e.fn
+
 function compile_plan(dag::ChoiceDAG, ids::AbstractVector{EdgeId})
-    return CompiledPlan(Tuple(dag.edges[id].fn for id in ids))
+    return CompiledPlan(Tuple(_compiled_fn(dag.edges[id]) for id in ids))
 end
 
 """    load_plan(dag, plan_path) -> CompiledPlan
