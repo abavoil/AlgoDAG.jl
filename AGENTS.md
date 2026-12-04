@@ -16,18 +16,18 @@ Julia package for turning a DAG of alternative implementations into a verified, 
 
 - GitHub Issues are the source of truth. `ROADMAP.md` is a design/prioritization record, not the live board. Use GitHub's native issue status field; no Projects board is needed.
 - Native statuses: `Backlog` → `Todo` → `In progress` → `In review` → `Done`.
-  - `Backlog`: unrefined; agents do not touch it.
+  - `Backlog`: unrefined; agents do not touch it. Open one whenever something odd turns up — a bug, surprising behaviour, a suspicious shortcut or a docs gap. Give it a rough description, native status `Backlog`, and a provisional `[P<rough>?]` title prefix (e.g. `[P8?]`) where the number is a first-glance AI-RICE estimate. Later investigation replaces the `?` with a concrete score, adds outcome/evidence/runnable acceptance criteria and moves it to `Todo`.
   - `Todo`: scored with AI-RICE and agent-ready (one outcome, file hints, runnable acceptance criteria, no external setup).
   - `In progress`: a branch and Draft PR exist. WIP limit 1–2 per agent.
   - `In review`: gates green, awaiting a human. WIP limit 2–3 per reviewer.
   - `Done`: merged to `main` and verified.
 - One issue → one short-lived branch (`agent/issue-N-short-name`) → one Draft PR with `Closes #N`. Never push to `main` directly.
+- Keep agent worktrees inside the repo at `.worktrees/` (e.g. `git worktree add -b agent/issue-N-short-name .worktrees/issue-N-short-name main`), excluded locally via `.git/info/exclude` — not `.gitignore`. Paths outside the workspace root cause tool-permission prompts. If more scratch belongs there later, the directory may move under `tmp/`; keep the exclude rule in sync.
 - PR titles use Conventional Commits (`feat:`, `fix:`, `feat!:`, `docs:`, `test:`, `ci:`, `chore:`); a PR title linter enforces it, and squash-and-merge makes the title the commit message on `main`.
 - Never edit a changelog in a feature PR. Release notes are generated from PR metadata using `.github/release.yml`; add a three-bullet TL;DR with benchmark impact when publishing a release.
-- Keep diffs small (~200–300 lines). Commit the acceptance check first, then the implementation.
+- Keep diffs small (~200–300 lines). Every fix or feature must add a test that fails without the change (pure docs wording excepted); no untested behaviour change ships. Commit that acceptance check first, then the implementation.
 - Put any task checklist inside the draft PR description; do not commit a `plan.md` or `tasks.md` to the repo.
 - Run `make check` before marking a PR ready. Cheap CI runs on draft pushes; the Julia matrix runs only when ready.
-- Agents may propose, never approve or merge. A human reviews and squashes. If the reviewer cannot explain the change in plain English, it does not ship.
 - Do not edit `.github/workflows/`, security config, or dependency manifests without explicit human approval. Never commit secrets.
 - Releases only after gates pass on `main`; `make release VERSION=x.y.z` re-runs self-tuning, tags and publishes.
 
