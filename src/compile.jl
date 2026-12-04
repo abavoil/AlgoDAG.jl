@@ -44,12 +44,11 @@ function load_plan(dag::ChoiceDAG, plan_path::AbstractString)
     ids = Symbol[Symbol(String(s)) for s in data["edges"]]
     target = Symbol(String(data["target"]))
     saved_start = String(data["start"])
-    saved_start == String(dag.start) ||
-        throw(
-            ArgumentError(
-                "plan $plan_path was saved from start $saved_start but dag.start is $(dag.start)",
-            ),
-        )
+    saved_start == String(dag.start) || throw(
+        ArgumentError(
+            "plan $plan_path was saved from start $saved_start but dag.start is $(dag.start)",
+        ),
+    )
     cur = dag.start
     for id in ids
         haskey(dag.edges, id) ||
