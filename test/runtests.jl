@@ -160,5 +160,17 @@ using TOML
         @test !occursin("0.3.0", out)
     end
 
+    @testset "expected_test requires test_input" begin
+        dag = ChoiceDAG(:x)
+        add_edge!(dag, :bad, :x, :y, x -> x .+ 1)
+        @test_throws ArgumentError tune!(
+            dag,
+            :y,
+            [1];
+            expected_test = [9],
+            seconds_per_edge = 0.001,
+        )
+    end
+
     Aqua.test_all(AlgoDAG)
 end
