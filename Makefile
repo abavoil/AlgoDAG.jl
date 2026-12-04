@@ -1,7 +1,5 @@
 .PHONY: test fmt docs day00 example1 mixed-precision self-tuning-example examples self-tune check release
 
-VERSION ?= 0.3.0
-
 test:
 	julia --project=. -e 'using Pkg; Pkg.test()'
 
@@ -31,5 +29,6 @@ self-tune:
 check: test docs examples self-tune
 
 # Runs every gate, re-applies AlgoDAG to itself, then tags and publishes the release.
+# No default version: a stale one would downgrade Project.toml before tagging.
 release: check
-	bash scripts/release.sh $(VERSION)
+	bash scripts/release.sh $(if $(strip $(VERSION)),$(VERSION),$(error VERSION is required: make release VERSION=x.y.z))
