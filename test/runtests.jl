@@ -116,5 +116,9 @@ using AlgoDAG
         ).path == [:int_edge]
     end
 
+    @testset "release script staging" begin
+        @test success(`bash $(joinpath(@__DIR__, "release_staging.sh"))`)
+    end
+
     Aqua.test_all(AlgoDAG)
 end
