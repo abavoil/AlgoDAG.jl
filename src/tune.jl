@@ -307,7 +307,7 @@ end
 
 """    best_plan(result::TuneResult; criterion=:time)
 
-Select edges from a tuned result. `:time` (default) returns the fastest path, `:memory` the lowest-allocation Pareto option, `:pareto` all Pareto paths.
+Select edges from a tuned result. `:time` (default) returns the fastest path, `:memory` the lowest-byte Pareto option, `:pareto` all Pareto paths.
 
 ```julia
 res = tune!(dag, :part1, lines)
