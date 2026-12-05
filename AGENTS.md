@@ -22,7 +22,8 @@ Julia package for turning a DAG of alternative implementations into a verified, 
   - `In review`: gates green, awaiting a human. WIP limit 2–3 per reviewer.
   - `Done`: merged to `main` and verified.
 - One issue → one short-lived branch (`agent/issue-N-short-name`) → one Draft PR with `Closes #N`. Never push to `main` directly.
-- Keep agent worktrees inside the repo at `.worktrees/` (e.g. `git worktree add -b agent/issue-N-short-name .worktrees/issue-N-short-name main`), excluded locally via `.git/info/exclude` — not `.gitignore`. Paths outside the workspace root cause tool-permission prompts. If more scratch belongs there later, the directory may move under `tmp/`; keep the exclude rule in sync.
+- Agents must COMMIT ALL WORK before finishing — never leave uncommitted changes or untracked files behind.
+- Work in your own independent worktree under `.worktrees/` at the repo root (e.g. `git worktree add -b agent/issue-N-short-name .worktrees/issue-N-short-name main`). If you created worktrees in another temporary directory, move all of them into `.worktrees/`. That directory is excluded locally via `.git/info/exclude` — not `.gitignore`. Paths outside the workspace root cause tool-permission prompts.
 - PR titles use Conventional Commits (`feat:`, `fix:`, `feat!:`, `docs:`, `test:`, `ci:`, `chore:`); a PR title linter enforces it, and squash-and-merge makes the title the commit message on `main`.
 - Never edit a changelog in a feature PR. Release notes are generated from PR metadata using `.github/release.yml`; add a three-bullet TL;DR with benchmark impact when publishing a release.
 - Keep diffs small (~200–300 lines). Every fix or feature must add a test that fails without the change (pure docs wording excepted); no untested behaviour change ships. Commit that acceptance check first, then the implementation.
