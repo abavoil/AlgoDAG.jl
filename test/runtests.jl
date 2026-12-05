@@ -425,7 +425,7 @@ using TOML
     end
 
     @testset "opt-in edge diagnostics digest" begin
-        include(joinpath(@__DIR__, "..", "scripts", "diagnose.jl"))
+        include(joinpath(@__DIR__, "..", "scripts", "digest.jl"))
         hotspots = [
             Hotspot(41.2, 82.0, "Vector{SubString}", "@1:18", "_split", "-", "[DYN]"),
             Hotspot(26.8, 11.4, "Dict{Int,Int}", "@1:22", "ht_keyindex2!", "-", ""),
