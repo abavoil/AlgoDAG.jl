@@ -22,6 +22,7 @@ A stricter mode is planned: nodes will be able to declare an expected representa
 3. Loaded plans are type-stable — enforced with `JET.@test_opt` in the test suite.
 4. `mutates=true` edges are verified and benchmarked on fresh copies, and compiled plans deepcopy the input before each mutating edge, so execution matches tuning and input data is not corrupted.
 5. Input determinism is the caller's responsibility: `tune!` never seeds or advances the global RNG.
+6. Diagnostics are strictly opt-in. `scripts/diagnose.jl` is a standalone CLI that loads JET in a throwaway environment; it adds no runtime dependency and never changes `tune!` or compiled-plan behaviour.
 
 ## What is not guaranteed
 

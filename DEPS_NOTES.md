@@ -64,6 +64,14 @@ patterns (`@benchmark`, `setup=`, `samples=`) into this codebase.
 4. Every exported symbol has a docstring with its signature and a 3-line
    runnable example.
 
+## Opt-in edge diagnostics (`scripts/diagnose.jl`)
+
+- `julia --project=. scripts/diagnose.jl <edge-id>` is a developer CLI. It is never imported by `AlgoDAG`, so it adds no `[deps]` entry and cannot affect runtime.
+- It uses only stdlibs (`Profile`, `InteractiveUtils`, `TOML`) and `JET`, which is already a test-only extra. JET is loaded in a throwaway, offline `Pkg` env so `Project.toml` is never edited.
+- Sub-millisecond edges are batched inside a type-stable `@noinline` barrier: `reps = clamp(round(Int, 0.15 / time), 1, 100_000)`. Harness frames (`_profile_edge_loop`, REPL/loader frames) are stripped from the flat profile. `Profile.Allocs` uses `sample_rate=1.0` for modest allocation counts.
+- The compact digest is Candidate A from issue #4: a one-line `@edge` header anchored in Chairmarks `.time`/`.allocs`/`.bytes` from `TuneResult`, an `L` line breakdown, and an `H` hotspot table joining time% and bytes% with allocated type and file:line plus `[DYN]`/`[GC]`/`[PROMO]` tags.
+- `format_digest(...)` lives in the import-free `scripts/digest.jl` and is covered by `test/runtests.jl`; profiling and JET never run during `tune!`.
+
 ## Verification gates
 
 - `julia --project -e 'using Pkg; Pkg.test()'`

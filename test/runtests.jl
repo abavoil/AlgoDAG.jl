@@ -424,5 +424,52 @@ using TOML
         @test occursin("flowchart", report)
     end
 
+    @testset "opt-in edge diagnostics digest" begin
+        include(joinpath(@__DIR__, "..", "scripts", "digest.jl"))
+        hotspots = [
+            Hotspot(41.2, 82.0, "Vector{SubString}", "@1:18", "_split", "-", "[DYN]"),
+            Hotspot(26.8, 11.4, "Dict{Int,Int}", "@1:22", "ht_keyindex2!", "-", ""),
+            Hotspot(18.5, 0.0, "-", "@1:25", "parse", "-", "[GC]"),
+            Hotspot(9.4, 4.2, "Matrix{Float64}", "@2:898", "materialize", "-", "[PROMO]"),
+        ]
+        digest = format_digest(
+            :parse_v1,
+            :lines,
+            :pairs,
+            380e-6,
+            2400,
+            148 * 1024,
+            62.0,
+            410,
+            1.0,
+            ["day05.jl", "broadcast.jl"],
+            hotspots,
+        )
+        @test occursin("@edge :parse_v1 (lines->pairs) path=62% time=380.0μs", digest)
+        @test occursin("allocs=2.4k bytes=148.0KiB [N=410 rate=1.0]", digest)
+        @test occursin("@1=day05.jl @2=broadcast.jl", digest)
+        @test occursin("L 41%t 82%b @1:18", digest)
+        @test occursin("H t%", digest)
+        @test occursin("Vector{SubString} [DYN]", digest)
+        @test occursin("Matrix{Float64} [PROMO]", digest)
+        @test occursin("- [GC]", digest)
+        # Sub-millisecond edges are batched inside the barrier loop.
+        @test _profile_reps(1e-6) == 100_000
+        @test _profile_reps(1.0) == 1
+        # A dynamic-dispatch tag belongs to the hotspot's own frame, not the whole edge.
+        @test _unstable_at("%3 = x::Any\n%4 = y::Int", "x")
+        @test !_unstable_at("%3 = x::Any\n%4 = y::Int", "y")
+        # Profiler-internal sample buffers are not edge allocations.
+        struct _FakeProfType end
+        Base.show(io::IO, ::Type{_FakeProfType}) = print(io, "Profile.Allocs.BufferType")
+        @test _is_profiler_alloc((type = _FakeProfType,))
+        @test !_is_profiler_alloc((type = Int,))
+        # Diagnostics add no runtime dependency.
+        project = TOML.parsefile(joinpath(@__DIR__, "..", "Project.toml"))
+        @test !haskey(get(project, "deps", Dict()), "Profile")
+        @test !haskey(get(project, "deps", Dict()), "InteractiveUtils")
+        @test !haskey(get(project, "deps", Dict()), "JET")
+    end
+
     Aqua.test_all(AlgoDAG)
 end
