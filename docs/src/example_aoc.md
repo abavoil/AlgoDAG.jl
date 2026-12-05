@@ -124,10 +124,25 @@ A rejected candidate is still useful: its measured time appears in the bottlenec
 
 ## 5. Final result
 
-| | beginner | tuned path | tuned time | speedup |
-|---|---|---|---|---|
-| part 1 | ~2.94 ms, 2618 allocs | `[:parse_manual, :sort_inplace!, :p1_loop]` | ~6–7 µs, 16 allocs | ~400–500× |
-| part 2 | ~2.49 ms, 1987 allocs | `[:parse_manual, :sort_inplace!, :p2_sorted_scan]` | ~7–8 µs, 16 allocs | ~300–350× |
+The example prints a **generated** Markdown report per part instead of a hand-written table. `report_markdown(res, beginner; dag)` reads time/allocations/bytes from the tuner result and the beginner Chairmarks sample, lists the winning `EdgeId`s, and appends the same Mermaid `flowchart` from [section 3](#3-the-dag-that-makes-them-comparable). Humans and LLM agents therefore read identical data, and the "before → after" numbers are never edited by hand.
+
+For part 1 the report begins:
+
+````text
+# Beginner vs tuned report
+
+| | beginner | tuned |
+|---|---:|---:|
+| time (µs) | 2850.13 | 6.33 |
+| allocations | 2618 | 16 |
+| bytes | 103264 | 18880 |
+
+Speedup: 450.0x faster
+
+Winning edges: `parse_manual`, `sort_inplace!`, `p1_loop`
+````
+
+Part 2 follows the same shape with `p2_sorted_scan` as the last winning edge; both reports end with a `flowchart` whose thick arrows trace the chosen path. Timings are machine-specific.
 
 The winners parse bytes into preallocated `Int` vectors, sort those fresh vectors in place (`mutates=true`), and scan sorted data without building a histogram object. The Pareto frontier keeps lower-memory alternatives (using `sort_quick`) at roughly twice the time. Answers are verified against the beginner solution before the script prints them.
 
