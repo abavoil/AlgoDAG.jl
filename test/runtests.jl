@@ -407,5 +407,22 @@ using TOML
         @test length(lines[1]) == length(lines[2])  # centred label lines
     end
 
+    @testset "generated beginner-vs-optimized report" begin
+        sink = Ref{Any}()
+        dag = ChoiceDAG(:x)
+        add_edge!(dag, :alloc, :x, :mid, v -> (sink[] = Vector{Int}(undef, 1000); v))
+        add_edge!(dag, :lean, :x, :mid, identity)
+        add_edge!(dag, :last, :mid, :y, identity)
+        res = tune!(dag, :y, [1, 2, 3]; test_input = [1, 2, 3], seconds_per_edge = 0.001)
+        report = report_markdown(res, (time = 1e-3, allocs = 10, bytes = 100); dag)
+        @test report isa String
+        @test occursin("beginner", report)
+        @test occursin("tuned", report)
+        for id in res.path
+            @test occursin(String(id), report)
+        end
+        @test occursin("flowchart", report)
+    end
+
     Aqua.test_all(AlgoDAG)
 end
