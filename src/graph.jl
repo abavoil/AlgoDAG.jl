@@ -104,38 +104,29 @@ is_acyclic(dag)  # true
 """
 is_acyclic(dag::ChoiceDAG) = !Graphs.is_cyclic(_graph(dag))
 
+# bfs_tree keeps every vertex of g, even unreachable ones; only the root and
+# tree-edge destinations are actually reached.
+function _reached_nodes(dag::ChoiceDAG, tree, root::Int)
+    return union!(
+        Set{NodeId}([dag.nodes[root]]),
+        (dag.nodes[Graphs.dst(e)] for e in Graphs.edges(tree)),
+    )
+end
+
 function _reachable_from(dag::ChoiceDAG, start::NodeId)
-    seen = Set{NodeId}([start])
-    stack = NodeId[start]
-    while !isempty(stack)
-        u = pop!(stack)
-        for e in get(dag.adj, u, ChoiceEdge[])
-            if !(e.dst in seen)
-                push!(seen, e.dst)
-                push!(stack, e.dst)
-            end
-        end
-    end
-    return seen
+    return _reached_nodes(
+        dag,
+        Graphs.bfs_tree(_graph(dag), dag.node_idx[start]),
+        dag.node_idx[start],
+    )
 end
 
 function _can_reach(dag::ChoiceDAG, target::NodeId)
-    incoming = Dict{NodeId,Vector{NodeId}}()
-    for e in values(dag.edges)
-        push!(get!(incoming, e.dst, NodeId[]), e.src)
-    end
-    seen = Set{NodeId}([target])
-    stack = NodeId[target]
-    while !isempty(stack)
-        u = pop!(stack)
-        for v in get(incoming, u, NodeId[])
-            if !(v in seen)
-                push!(seen, v)
-                push!(stack, v)
-            end
-        end
-    end
-    return seen
+    return _reached_nodes(
+        dag,
+        Graphs.bfs_tree(_graph(dag), dag.node_idx[target]; dir = :in),
+        dag.node_idx[target],
+    )
 end
 
 function _topo_order(dag::ChoiceDAG, relevant::Set{NodeId})
