@@ -1,5 +1,6 @@
 # Opt-in diagnostics for one AlgoDAG edge. Not imported by the package, not in [deps].
 #   julia --project=. scripts/diagnose.jl <edge-id>
+# The CLI is standalone: nothing here runs during tune! or plan execution.
 using AlgoDAG
 using InteractiveUtils
 using Profile
