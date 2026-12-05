@@ -21,10 +21,21 @@ _fmt_count(n::Integer) = n ≥ 1000 ? string(round(n / 1000; digits = 1), "k") :
 # Batch sub-millisecond edges so the 1 ms CPU sampler sees enough samples.
 _profile_reps(t::Float64) = clamp(round(Int, 0.15 / max(t, 1e-9)), 1, 100_000)
 
+_is_profiler_alloc(s) = occursin("Profile.Allocs", sprint(show, getfield(s, :type)))
+
+# Only tag a hotspot when its own frame appears on an unstable line, not the whole edge.
+function _unstable_at(cwts::String, func::String)
+    isempty(func) && return false
+    for line in split(cwts, '\n')
+        (occursin("::Any", line) || occursin("Core.Box", line)) || continue
+        func in split(line, r"[^A-Za-z0-9_!]+") && return true
+    end
+    return false
+end
+
 function _tags(cwts::String, typ::String, func::String, x)
     tags = String[]
-    (occursin("::Any", cwts) || occursin("Core.Box", cwts)) && push!(tags, "[DYN]")
-    occursin("apply_generic", func) && push!(tags, "[DYN]")
+    (occursin("apply_generic", func) || _unstable_at(cwts, func)) && push!(tags, "[DYN]")
     occursin("gc", lowercase(func)) && push!(tags, "[GC]")
     et = eltype(x)
     et <: AbstractFloat && et !== Float64 && occursin("Float64", typ) && push!(tags, "[PROMO]")
@@ -71,12 +82,15 @@ function format_digest(
     for (i, f) in enumerate(files)
         print(io, "@", i, "=", f, i == length(files) ? "\n" : " ")
     end
-    print(io, "L ")
-    for (i, h) in enumerate(hotspots)
-        i == 1 || print(io, " | ")
-        print(io, round(Int, h.tpercent), "%t ", round(Int, h.bpercent), "%b ", h.loc)
+    isempty(files) && println(io)
+    if !isempty(hotspots)
+        print(io, "L ")
+        for (i, h) in enumerate(hotspots)
+            i == 1 || print(io, " | ")
+            print(io, round(Int, h.tpercent), "%t ", round(Int, h.bpercent), "%b ", h.loc)
+        end
+        println(io)
     end
-    println(io)
     println(io, "H t%    b%    type                      loc             func          <- origin")
     for h in hotspots
         typecol = isempty(h.tags) ? h.typ : h.typ * " " * h.tags

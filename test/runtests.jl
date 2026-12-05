@@ -456,6 +456,14 @@ using TOML
         # Sub-millisecond edges are batched inside the barrier loop.
         @test _profile_reps(1e-6) == 100_000
         @test _profile_reps(1.0) == 1
+        # A dynamic-dispatch tag belongs to the hotspot's own frame, not the whole edge.
+        @test _unstable_at("%3 = x::Any\n%4 = y::Int", "x")
+        @test !_unstable_at("%3 = x::Any\n%4 = y::Int", "y")
+        # Profiler-internal sample buffers are not edge allocations.
+        struct _FakeProfType end
+        Base.show(io::IO, ::Type{_FakeProfType}) = print(io, "Profile.Allocs.BufferType")
+        @test _is_profiler_alloc((type = _FakeProfType,))
+        @test !_is_profiler_alloc((type = Int,))
         # Diagnostics add no runtime dependency.
         project = TOML.parsefile(joinpath(@__DIR__, "..", "Project.toml"))
         @test !haskey(get(project, "deps", Dict()), "Profile")

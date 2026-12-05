@@ -81,6 +81,8 @@ function _alloc_hotspots(fn, x; allocs::Integer, mutates::Bool)
     types = Dict{Tuple{String,Int},String}()
     funcs = Dict{Tuple{String,Int},String}()
     for s in res.allocs
+        # The profiler's own sample buffer is not an allocation made by the edge.
+        _is_profiler_alloc(s) && continue
         frs = filter(
             fr -> occursin(".jl", String(fr.file)) && !occursin("@Base/", String(fr.file)),
             s.stacktrace,
@@ -117,7 +119,10 @@ function diagnose(edge::AlgoDAG.ChoiceEdge, x, res::AlgoDAG.TuneResult, id::Symb
     cwts = String(take!(cwt))
     cpu, reps = _cpu_hotspots(edge.fn, x; mutates = edge.mutates, time = t)
     mem, rate = _alloc_hotspots(edge.fn, x; allocs, mutates = edge.mutates)
-    site_keys = sort(collect(union(keys(cpu), keys(mem))); by = k -> -get(cpu, k, (0.0, ""))[1])
+    site_keys = sort(
+        collect(union(keys(cpu), keys(mem)));
+        by = k -> -max(get(cpu, k, (0.0, ""))[1], get(mem, k, (0.0, "", ""))[1]),
+    )
     tail = (0.0, 0.0)
     if length(site_keys) > 6
         rest = site_keys[7:end]
