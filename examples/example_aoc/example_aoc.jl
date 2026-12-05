@@ -377,9 +377,6 @@ const PLAN2 = AlgoDAG.load_plan(dag, joinpath(@__DIR__, "plans", "example_aoc_pa
 @test PLAN1(real_lines) == beginner_part1(real_lines)
 @test PLAN2(real_lines) == beginner_part2(real_lines)
 
-p1 = @b PLAN1($real_lines)
-p2 = @b PLAN2($real_lines)
-
 println("\n=== Final showcase ===")
 println("answers: part1=", PLAN1(real_lines), "  part2=", PLAN2(real_lines))
 println(
@@ -389,55 +386,6 @@ println(
     PLAN2(real_lines) == beginner_part2(real_lines),
 )
 println()
-println(
-    "part1  beginner: ",
-    round(b1.time * 1e6; digits = 1),
-    " us, ",
-    b1.allocs,
-    " allocs, ",
-    b1.bytes,
-    " bytes",
-)
-println(
-    "       tuned:    ",
-    round(p1.time * 1e6; digits = 2),
-    " us, ",
-    p1.allocs,
-    " allocs, ",
-    p1.bytes,
-    " bytes   (",
-    round(b1.time / p1.time; digits = 1),
-    "x faster)",
-)
-println(
-    "part2  beginner: ",
-    round(b2.time * 1e6; digits = 1),
-    " us, ",
-    b2.allocs,
-    " allocs, ",
-    b2.bytes,
-    " bytes",
-)
-println(
-    "       tuned:    ",
-    round(p2.time * 1e6; digits = 2),
-    " us, ",
-    p2.allocs,
-    " allocs, ",
-    p2.bytes,
-    " bytes   (",
-    round(b2.time / p2.time; digits = 1),
-    "x faster)",
-)
+print(report_markdown(res1, (; b1.time, b1.allocs, b1.bytes); dag))
 println()
-println("winning paths: part1=", res1.path, "  part2=", res2.path)
-println(
-    "estimated times: part1=",
-    round(res1.estimated_time * 1e6; digits = 2),
-    " us  part2=",
-    round(res2.estimated_time * 1e6; digits = 2),
-    " us",
-)
-println("Pareto options: part1=", length(res1.pareto), "  part2=", length(res2.pareto))
-display(p1)
-display(p2)
+print(report_markdown(res2, (; b2.time, b2.allocs, b2.bytes); dag))
