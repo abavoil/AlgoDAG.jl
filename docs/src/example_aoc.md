@@ -70,12 +70,36 @@ p2_left_counts((l1, c2))   # weighted sum
 !!! note "Why separate nodes?"
     A node names a value *and* its representation. `:pairs` (unsorted) and `:sorted` are different nodes, so the DP can decide whether sorting pays off. `:hist_dict`, `:hist_rle` and `:left_counts` are different representations of the same logical quantity.
 
-```text
-:lines ──parse──▶ :pairs ──sort──▶ :sorted ──┬─▶ :part1
-                    │                       └─▶ :part2 (sorted scan)
-                    ├─▶ :hist_dict ─▶ :part2 (dict dot product)
-                    ├─▶ :hist_rle  ─▶ :part2 (two-pointer)
-                    └─▶ :left_counts ─▶ :part2 (no sort at all)
+The graph below is the output of `to_mermaid(dag, res2)` after tuning the full DAG for `:part2`. Every labelled edge shows its measured time and its bytes plus allocation count; thick arrows are the winning path. Timings are machine-specific and use the units of the run that generated this block. Edges that only feed `:part1` are unlabelled because that tune benchmarks the `:part2` side only.
+
+```mermaid
+flowchart LR
+    %% ==> marks edges in the winning path
+    n1["lines"]
+    n2["pairs"]
+    n3["sorted"]
+    n4["part1"]
+    n5["hist_dict"]
+    n6["hist_rle"]
+    n7["part2"]
+    n8["left_counts"]
+    n2 -- "  4.9 μs   <br/>17.2 kB (6)" --> n8
+    n3 -- "   9.7 μs   <br/>34.4 kB (12)" --> n5
+    n3 -- "   2.4 μs   <br/>26.8 kB (16)" --> n6
+    n3 --> n4
+    n3 --> n4
+    n3 --> n4
+    n5 -- " 1.8 μs  <br/>0.0 B (0)" --> n7
+    n8 -- " 1.1 μs  <br/>0.0 B (0)" --> n7
+    n6 -- " 2.7 μs  <br/>0.0 B (0)" --> n7
+    n3 == " 1.1 μs  <br/>0.0 B (0)" ==> n7
+    n1 == "  4.0 μs  <br/>8.1 kB (6)" ==> n2
+    n1 -- "    62.9 μs     <br/>109.7 kB (2.0 k)" --> n2
+    n2 -- "   3.3 μs   <br/>18.4 kB (16)" --> n3
+    n2 == "   2.8 μs   <br/>10.3 kB (10)" ==> n3
+    n2 -- " 49.5 μs  <br/>8.1 kB (6)" --> n3
+    n2 -- "    62.2 μs     <br/>382.0 kB (8.0 k)" --> n3
+    n2 -- " 11.8 μs  <br/>8.1 kB (6)" --> n3
 ```
 
 17 edges: two parsers, five sorters, three part-1 kernels and five part-2 paths. The small `day00` example uses the same idea with nine edges and the classic AoC sample (answers 11 and 31).
