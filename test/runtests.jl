@@ -387,5 +387,25 @@ using TOML
         )
     end
 
+    @testset "Mermaid DAG view" begin
+        sink = Ref{Any}()
+        dag = ChoiceDAG(:x)
+        add_edge!(dag, :alloc, :x, :mid, v -> (sink[] = Vector{Int}(undef, 1000); v))
+        add_edge!(dag, :lean, :x, :mid, identity)
+        add_edge!(dag, :last, :mid, :y, identity)
+        res = tune!(dag, :y, [1, 2, 3]; test_input = [1, 2, 3], seconds_per_edge = 0.001)
+        s = to_mermaid(dag, res)
+        @test s isa String
+        @test occursin("flowchart", s)
+        @test occursin(r"[0-9]+\.[0-9] (ns|μs|ms|s)", s)
+        @test occursin(r"[0-9]+\.[0-9] (B|kB|MB|GB|TB|PB) \([0-9]+", s)
+        @test occursin("<br/>", s)
+        @test count(" == ", s) == length(res.path)  # thick arrows mark the winners
+        label = match(r"\"([^\"]*<br/>[^\"]*)\"", s)
+        @test label !== nothing
+        lines = split(label[1], "<br/>")
+        @test length(lines[1]) == length(lines[2])  # centred label lines
+    end
+
     Aqua.test_all(AlgoDAG)
 end
