@@ -43,7 +43,7 @@ const _COUNT_UNITS = ("", "k", "M", "G", "T", "P")
 # Pick the largest unit whose scale fits the value; counts stay integral below 1000.
 function _scaled(value::Real, scales::Tuple, units::Tuple; decimals::Int = 1)
     i = 1
-    while i < length(scales) && value >= scales[i + 1]
+    while i < length(scales) && value >= scales[i+1]
         i += 1
     end
     v = value / scales[i]
