@@ -16,6 +16,24 @@ using TOML
         @test length(dag.adj[:lines]) == 1
     end
 
+    @testset "reachability delegates to Graphs.bfs_tree" begin
+        # Reachability is a refactor of graph.jl, so behaviour alone cannot fail
+        # before the change: assert the traversal is delegated, not hand-rolled.
+        src = read(joinpath(@__DIR__, "..", "src", "graph.jl"), String)
+        @test occursin("Graphs.bfs_tree", src)
+        @test !occursin("while !isempty(stack)", src)
+    end
+
+    @testset "reachability excludes disconnected nodes" begin
+        # bfs_tree keeps every vertex of the graph, even unreachable ones.
+        dag = ChoiceDAG(:start)
+        add_edge!(dag, :connected, :start, :mid, identity)
+        add_edge!(dag, :orphan, :orphan_src, :orphan_dst, identity)
+        @test AlgoDAG._reachable_from(dag, :start) == Set([:start, :mid])
+        @test AlgoDAG._can_reach(dag, :mid) == Set([:start, :mid])
+        @test AlgoDAG._can_reach(dag, :orphan_dst) == Set([:orphan_src, :orphan_dst])
+    end
+
     @testset "measure_edge" begin
         m = measure_edge(identity, [1, 2, 3]; mutates = false, seconds = 0.01)
         @test m.time >= 0
