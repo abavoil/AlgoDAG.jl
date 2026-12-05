@@ -38,7 +38,10 @@ function _tags(cwts::String, typ::String, func::String, x)
     (occursin("apply_generic", func) || _unstable_at(cwts, func)) && push!(tags, "[DYN]")
     occursin("gc", lowercase(func)) && push!(tags, "[GC]")
     et = eltype(x)
-    et <: AbstractFloat && et !== Float64 && occursin("Float64", typ) && push!(tags, "[PROMO]")
+    et <: AbstractFloat &&
+        et !== Float64 &&
+        occursin("Float64", typ) &&
+        push!(tags, "[PROMO]")
     return join(unique(tags), " ")
 end
 
@@ -91,7 +94,10 @@ function format_digest(
         end
         println(io)
     end
-    println(io, "H t%    b%    type                      loc             func          <- origin")
+    println(
+        io,
+        "H t%    b%    type                      loc             func          <- origin",
+    )
     for h in hotspots
         typecol = isempty(h.tags) ? h.typ : h.typ * " " * h.tags
         println(
@@ -106,7 +112,13 @@ function format_digest(
             h.origin,
         )
     end
-    (tail[1] > 0 || tail[2] > 0) &&
-        println(io, "+", round(tail[1]; digits = 1), "%t +", round(tail[2]; digits = 1), "%b tail")
+    (tail[1] > 0 || tail[2] > 0) && println(
+        io,
+        "+",
+        round(tail[1]; digits = 1),
+        "%t +",
+        round(tail[2]; digits = 1),
+        "%b tail",
+    )
     return String(take!(io))
 end

@@ -22,8 +22,14 @@ function _ensure_jet()
 end
 
 # Type-stable barrier: sub-millisecond edges need many reps for the 1 ms CPU sampler.
-@noinline function _profile_edge_loop(fn::F, x::X, reps::Int, sink::Ref{Any}, mutates::Bool) where {F,X}
-    for _ in 1:reps
+@noinline function _profile_edge_loop(
+    fn::F,
+    x::X,
+    reps::Int,
+    sink::Ref{Any},
+    mutates::Bool,
+) where {F,X}
+    for _ = 1:reps
         sink[] = mutates ? fn(deepcopy(x)) : fn(x)
     end
     return nothing
@@ -84,7 +90,8 @@ function _alloc_hotspots(fn, x; allocs::Integer, mutates::Bool)
         # The profiler's own sample buffer is not an allocation made by the edge.
         _is_profiler_alloc(s) && continue
         frs = filter(
-            fr -> occursin(".jl", String(fr.file)) && !occursin("@Base/", String(fr.file)),
+            fr ->
+                occursin(".jl", String(fr.file)) && !occursin("@Base/", String(fr.file)),
             s.stacktrace,
         )
         isempty(frs) && continue
@@ -224,8 +231,9 @@ function main(args::Vector{String})
     raw = first(args)
     id = Symbol(startswith(raw, ":") ? raw[2:end] : raw)
     dag, inputs, res = _demo_context()
-    haskey(dag.edges, id) ||
-        throw(ArgumentError("unknown edge id :$id; known: $(sort(collect(keys(dag.edges))))"))
+    haskey(dag.edges, id) || throw(
+        ArgumentError("unknown edge id :$id; known: $(sort(collect(keys(dag.edges))))"),
+    )
     diagnose(dag.edges[id], inputs[id], res, id)
     return 0
 end
