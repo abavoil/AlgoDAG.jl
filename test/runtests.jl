@@ -164,10 +164,10 @@ using TOML
     @testset "release requires VERSION" begin
         repo = dirname(@__DIR__)
         function make_release(args...)
-            out = IOBuffer()
+            out, err = IOBuffer(), IOBuffer()
             cmd = Cmd(Cmd(["make", "-n", "release", args...]); dir = repo)
-            ok = success(pipeline(cmd; stdout = out, stderr = out))
-            return ok, String(take!(out))
+            ok = success(pipeline(cmd; stdout = out, stderr = err))
+            return ok, String(take!(out)) * String(take!(err))
         end
         ok, out = make_release()
         @test !ok
