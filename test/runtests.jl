@@ -164,10 +164,10 @@ using TOML
     @testset "release requires VERSION" begin
         repo = dirname(@__DIR__)
         function make_release(args...)
-            out = IOBuffer()
+            out, err = IOBuffer(), IOBuffer()
             cmd = Cmd(Cmd(["make", "-n", "release", args...]); dir = repo)
-            ok = success(pipeline(cmd; stdout = out, stderr = out))
-            return ok, String(take!(out))
+            ok = success(pipeline(cmd; stdout = out, stderr = err))
+            return ok, String(take!(out)) * String(take!(err))
         end
         ok, out = make_release()
         @test !ok
@@ -176,6 +176,20 @@ using TOML
         @test ok
         @test occursin("scripts/release.sh 0.3.2", out)
         @test !occursin("0.3.0", out)
+    end
+
+    @testset "release test captures stdout and stderr separately" begin
+        # Behaviour alone cannot fail before the fix: the shared-buffer race is
+        # intermittent on Julia 1.10, so assert the helper's structure instead.
+        src = read(@__FILE__, String)
+        a = findfirst("@testset \"release requires VERSION\" begin", src)
+        b = findfirst(
+            "@testset \"release test captures stdout and stderr separately\" begin",
+            src,
+        )
+        block = src[first(a):first(b)]
+        @test !occursin("stdout = out, stderr = out", block)
+        @test count("IOBuffer()", block) >= 2
     end
 
     @testset "expected_test requires test_input" begin
