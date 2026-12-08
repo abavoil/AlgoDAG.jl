@@ -97,6 +97,11 @@ AlgoDAG.measure_edge(e::_TieEdge, x; mutates::Bool, seconds::Float64) =
         @test !isempty(res.pareto)
         @test best_plan(res) == [:fast, :last]
         @test length(best_plan(res; criterion = :pareto)) == length(res.pareto)
+        saved = TOML.parsefile(path)
+        @test all(
+            p -> p["allocs"] == sum(saved["edge_allocations"][id] for id in p["edges"]),
+            saved["pareto"],
+        )
 
         plan = load_plan(dag, path)
         @test plan([1, 2, 3]) == [1, 2, 3]
@@ -389,7 +394,45 @@ AlgoDAG.measure_edge(e::_TieEdge, x; mutates::Bool, seconds::Float64) =
         )
         min_bytes = minimum(p -> p.bytes, uncapped.pareto)
         @test any(p -> p.bytes == min_bytes, capped.pareto)
+        min_allocs = minimum(p -> p.allocs, uncapped.pareto)
+        @test any(p -> p.allocs == min_allocs, capped.pareto)
         @test length(capped.pareto) <= 2
+    end
+
+    @testset "cap preserves distinct byte- and allocation-optimal paths" begin
+        sink = Ref{Any}()
+        acc = Ref(0)
+        quick(x) = (sink[] = Vector{UInt8}(undef, 200_000); x)
+        many(x) = begin
+            for _ in 1:200
+                sink[] = Vector{Int}(undef, 1)
+            end
+            x
+        end
+        lean(x) = begin
+            s = 0
+            @inbounds for k = 1:100_000
+                s = (s * 48271 + 1) % typemax(Int32)
+            end
+            acc[] = s
+            x
+        end
+        dag = ChoiceDAG(:s)
+        for (id, fn) in ((:quick, quick), (:many, many), (:lean, lean))
+            add_edge!(dag, id, :s, :m, fn)
+            add_edge!(dag, Symbol(id, "_2"), :m, :t, fn)
+        end
+        capped = @test_warn "capped" tune!(
+            dag,
+            :t,
+            0;
+            max_pareto = 2,
+            seconds_per_edge = 0.001,
+        )
+        uncapped = tune!(dag, :t, 0; max_pareto = typemax(Int), seconds_per_edge = 0.001)
+        @test length(capped.pareto) <= 2
+        @test any(p -> p.bytes == minimum(q -> q.bytes, uncapped.pareto), capped.pareto)
+        @test any(p -> p.allocs == minimum(q -> q.allocs, uncapped.pareto), capped.pareto)
     end
 
     @testset "best_plan :memory and default type warning" begin
@@ -411,6 +454,9 @@ AlgoDAG.measure_edge(e::_TieEdge, x; mutates::Bool, seconds::Float64) =
         @test best_plan(res) == res.path
         @test best_plan(res) in ([:alloc], [:lean])
         @test best_plan(res; criterion = :memory) == [:lean]
+        @test best_plan(res; criterion = :allocations) == [:lean]
+        @test_throws ArgumentError best_plan(res; criterion = :bogus)
+        @test all(p -> p.allocs == sum(res.allocations[id] for id in p.path), res.pareto)
 
         drift = ChoiceDAG(:x)
         add_edge!(drift, :int, :x, :y, identity)
