@@ -12,35 +12,12 @@ Julia package for turning a DAG of alternative implementations into a verified, 
 - Release: `make release VERSION=x.y.z`
 - Always run with `--project`.
 
-## Workflow (agentic)
+## Agent skills
 
-- GitHub Issues are the source of truth. `ROADMAP.md` is a design/prioritization record, not the live board. Use GitHub's native issue status field; no Projects board is needed.
-- Native statuses: `Backlog` → `Todo` → `In progress` → `In review` → `Done`.
-  - `Backlog`: unrefined; agents do not touch it. Open one whenever something odd turns up — a bug, surprising behaviour, a suspicious shortcut or a docs gap. Give it a rough description, native status `Backlog`, and a provisional `[P<rough>?]` title prefix (e.g. `[P8?]`) where the number is a first-glance AI-RICE estimate. Later investigation replaces the `?` with a concrete score, adds outcome/evidence/runnable acceptance criteria and moves it to `Todo`.
-  - `Todo`: scored with AI-RICE and agent-ready (one outcome, file hints, runnable acceptance criteria, no external setup).
-  - `In progress`: a branch and Draft PR exist. WIP limit 1–2 per agent.
-  - `In review`: gates green, awaiting a human. WIP limit 2–3 per reviewer.
-  - `Done`: merged to `main` and verified.
-- One issue → one short-lived branch (`agent/issue-N-short-name`) → one Draft PR with `Closes #N`. Never push to `main` directly.
-- Agents must COMMIT ALL WORK before finishing — never leave uncommitted changes or untracked files behind.
-- Work in your own independent worktree under `.worktrees/` at the repo root (e.g. `git worktree add -b agent/issue-N-short-name .worktrees/issue-N-short-name main`). If you created worktrees in another temporary directory, move all of them into `.worktrees/`. That directory is excluded locally via `.git/info/exclude` — not `.gitignore`. Paths outside the workspace root cause tool-permission prompts.
-- PR titles use Conventional Commits (`feat:`, `fix:`, `feat!:`, `docs:`, `test:`, `ci:`, `chore:`); a PR title linter enforces it, and squash-and-merge makes the title the commit message on `main`.
-- Never edit a changelog in a feature PR. Release notes are generated from PR metadata using `.github/release.yml`; add a three-bullet TL;DR with benchmark impact when publishing a release.
-- Keep diffs small (~200–300 lines). Every fix or feature must add a test that fails without the change (pure docs wording excepted); no untested behaviour change ships. Commit that acceptance check first, then the implementation.
-- Put any task checklist inside the draft PR description; do not commit a `plan.md` or `tasks.md` to the repo.
-- Run `make check` before marking a PR ready. Cheap CI runs on draft pushes; the Julia matrix runs only when ready.
-- Do not edit `.github/workflows/`, security config, or dependency manifests without explicit human approval. Never commit secrets.
-- Releases only after gates pass on `main`; `make release VERSION=x.y.z` re-runs self-tuning, tags and publishes.
+- Use `worktree-orchestrator` to execute scored `Todo` issues through `In review`: isolated worktrees, TDD two-commit flow, `make check` gates, adversarial review, and Draft-to-Ready PR handoff.
+- Use `ai-rice-triage` to refine `Backlog` issues and score/reprioritize `Todo` issues: evidence-based AI-RICE, agent-ready gates, and `Backlog → Todo` promotion.
 
-## Prioritization (AI-RICE)
-
-Every `Todo` issue is scored; **Priority = Impact × Confidence × Data Readiness / Effort**. Highest score goes first once the gates below pass. Prefix every issue title with its score as `[P<value>]`, e.g. `[P7.5] [Agent] Add Mermaid DAG view`, and update the prefix if the score changes.
-
-- **Business Impact (1–5):** how much the change improves this package's job — turning candidate implementations into a verified, zero-overhead plan. 5 = removes a real blocker for LLM-driven solving (verification, plan loading); 1 = cosmetic output or docs polish.
-- **Technical Confidence (0.2–1.0):** how sure we are an agent can deliver it here. 1.0 = a pattern already used in this repo (`Graphs`, `Chairmarks`, `TOML`); 0.5 = needs new API design or cross-file plumbing (e.g. storing `dag` on `TuneResult`); 0.2 = research (generic Pareto solver, interactive DAG UI).
-- **Data Readiness (1–5):** are inputs and fixtures already present? 5 = example data and test inputs under `examples/`; 3 = a fixture must be generated; 1 = external data or secrets needed. If it is 1, open a data-prep issue first and do **not** promote this one.
-- **Effort and Cost (1–5):** engineering time plus compute. Benchmarking-heavy changes cost more because `tune!` runs Chairmarks on every edge; new dependencies and docs-rendering work cost more too.
-- Gates before `Todo`: a runnable eval exists (a test or `@b` comparison), a baseline exists (current example output), and no unhandled risk (security, new dependency, representation drift).
+GitHub Issues and their native statuses remain the source of truth; `ROADMAP.md` is only a design/prioritization record. Never commit `TODO.md`, `plan.md`, `tasks.md`, or changelog edits. Release notes come from PR metadata via `.github/release.yml`; add a three-bullet TL;DR with benchmark impact when publishing. Releases only after gates pass on `main`; `make release VERSION=x.y.z` re-runs self-tuning, tags and publishes.
 
 ## Architecture
 
