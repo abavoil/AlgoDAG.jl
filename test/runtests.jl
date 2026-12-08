@@ -4,6 +4,16 @@ using JET
 using AlgoDAG
 using TOML
 
+# Measurement stub for the tie-break test: every reported sample is identical,
+# so only bytes, allocations and EdgeId can decide between alternatives.
+struct _TieEdge <: Function
+    bytes::Int
+    allocs::Int
+end
+(e::_TieEdge)(x) = x
+AlgoDAG.measure_edge(e::_TieEdge, x; mutates::Bool, seconds::Float64) =
+    (time = 1e-6, allocs = e.allocs, bytes = e.bytes)
+
 @testset "AlgoDAG.jl" begin
     @testset "graph" begin
         dag = ChoiceDAG(:lines)
@@ -385,6 +395,38 @@ using TOML
             test_input = 1,
             seconds_per_edge = 0.001,
         )
+    end
+
+    @testset "deterministic tie-break for exactly equal measured times" begin
+        paths = Vector{Vector{EdgeId}}()
+        for _ in 1:8
+            dag = ChoiceDAG(:x)
+            add_edge!(dag, :b, :x, :y, _TieEdge(0, 0))  # reverse order on purpose
+            add_edge!(dag, :a, :x, :y, _TieEdge(0, 0))
+            res = tune!(dag, :y, [1, 2, 3]; seconds_per_edge = 0.001)
+            push!(paths, res.path)
+            @test best_plan(res; criterion = :pareto) == [[:a], [:b]]
+        end
+        @test all(==([:a]), paths)
+
+        # Bytes beat allocations, which beat EdgeId.
+        by_bytes = ChoiceDAG(:x)
+        add_edge!(by_bytes, :a, :x, :y, _TieEdge(16, 1))
+        add_edge!(by_bytes, :b, :x, :y, _TieEdge(8, 9))
+        @test tune!(by_bytes, :y, 0; seconds_per_edge = 0.001).path == [:b]
+
+        by_allocs = ChoiceDAG(:x)
+        add_edge!(by_allocs, :a, :x, :y, _TieEdge(8, 9))
+        add_edge!(by_allocs, :b, :x, :y, _TieEdge(8, 1))
+        @test tune!(by_allocs, :y, 0; seconds_per_edge = 0.001).path == [:b]
+
+        labels = [
+            ParetoOption([:c], 1.0, 16),
+            ParetoOption([:a], 1.0, 8),
+            ParetoOption([:b], 1.0, 8),
+        ]
+        @test [p.path[1] for p in AlgoDAG._prune(labels)] == [:a, :b, :c]
+        @test [p.path[1] for p in AlgoDAG._cap_labels(labels, 2)] == [:a, :c]
     end
 
     @testset "Mermaid DAG view" begin
