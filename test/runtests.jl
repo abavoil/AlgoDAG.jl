@@ -178,6 +178,19 @@ using TOML
         @test !occursin("0.3.0", out)
     end
 
+    @testset "docs target instantiates docs env before rendering" begin
+        out = IOBuffer()
+        cmd = Cmd(Cmd(["make", "-n", "docs"]); dir = dirname(@__DIR__))
+        @test success(pipeline(cmd; stdout = out, stderr = out))
+        lines = collect(eachline(IOBuffer(String(take!(out)))))
+        instantiate = findfirst(
+            l -> occursin("--project=docs", l) && occursin("Pkg.instantiate()", l),
+            lines,
+        )
+        render = findfirst(l -> occursin("docs/make.jl", l), lines)
+        @test instantiate !== nothing && render !== nothing && instantiate < render
+    end
+
     @testset "expected_test requires test_input" begin
         dag = ChoiceDAG(:x)
         add_edge!(dag, :bad, :x, :y, x -> x .+ 1)
