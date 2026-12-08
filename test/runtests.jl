@@ -183,7 +183,10 @@ using TOML
         # intermittent on Julia 1.10, so assert the helper's structure instead.
         src = read(@__FILE__, String)
         a = findfirst("@testset \"release requires VERSION\" begin", src)
-        b = findfirst("@testset \"release test captures stdout and stderr separately\" begin", src)
+        b = findfirst(
+            "@testset \"release test captures stdout and stderr separately\" begin",
+            src,
+        )
         block = src[first(a):first(b)]
         @test !occursin("stdout = out, stderr = out", block)
         @test count("IOBuffer()", block) >= 2
