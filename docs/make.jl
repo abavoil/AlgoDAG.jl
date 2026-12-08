@@ -22,6 +22,7 @@ makedocs(;
             "Self tuning of AlgoDAG.jl" => "example_self_tuning.md",
         ],
         "Reference" => ["API" => "api.md", "Guarantees" => "guarantees.md"],
+        "For AI agents" => "for_ai_agents.md",
     ],
 )
 
