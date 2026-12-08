@@ -178,6 +178,17 @@ using TOML
         @test !occursin("0.3.0", out)
     end
 
+    @testset "release test captures stdout and stderr separately" begin
+        # Behaviour alone cannot fail before the fix: the shared-buffer race is
+        # intermittent on Julia 1.10, so assert the helper's structure instead.
+        src = read(@__FILE__, String)
+        a = findfirst("@testset \"release requires VERSION\" begin", src)
+        b = findfirst("@testset \"release test captures stdout and stderr separately\" begin", src)
+        block = src[first(a):first(b)]
+        @test !occursin("stdout = out, stderr = out", block)
+        @test count("IOBuffer()", block) >= 2
+    end
+
     @testset "expected_test requires test_input" begin
         dag = ChoiceDAG(:x)
         add_edge!(dag, :bad, :x, :y, x -> x .+ 1)
