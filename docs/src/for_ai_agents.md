@@ -21,12 +21,12 @@ AlgoDAG.add_edge!(dag, :answer,      :ints,  :result, answer)
 
 # 3. Verify on test_input, benchmark on real input, save the winning plan
 res = tune_dag!(dag, :result, real;
-            plan_path = "plans/answer.toml",
+            plan_path = joinpath(@__DIR__, "plans", "answer.toml"),
             test_input = test, expected_test = 6)
 AlgoDAG.best_plan(res)   # winning edge ids, fastest path
 
 # 4. Load once into a const; execute with zero overhead
-const PLAN = AlgoDAG.load_plan(dag, "plans/answer.toml")
+const PLAN = AlgoDAG.load_plan(dag, joinpath(@__DIR__, "plans", "answer.toml"))
 PLAN(real)       # 6
 ```
 
@@ -45,7 +45,7 @@ Tune once to write the TOML; later runs skip `tune_dag!` and just `AlgoDAG.load_
 
 ## API at a glance
 
-```
+```text
 NodeId = Symbol; EdgeId = Symbol
     Node and edge identifier types.
 
@@ -97,6 +97,14 @@ load_plan(dag, plan_path::AbstractString)::CompiledPlan
 best_plan(result::TuneResult; criterion::Symbol=:time)
     Criteria: :time (default), :memory (lowest bytes) and :allocations
     (fewest allocations) -> Vector{EdgeId}; :pareto -> Vector{Vector{EdgeId}}.
+
+to_mermaid(dag, res)::String
+    Mermaid `flowchart LR` of the DAG; edges labelled with time/bytes/allocs,
+    thick arrows (`==>`) on the winning path.
+
+report_markdown(res, beginner; dag)::String
+    Markdown table comparing a beginner `(; time, allocs, bytes)` to the tuned
+    path, plus winning edges and the Mermaid flowchart.
 ```
 
 ## Modeling rules
