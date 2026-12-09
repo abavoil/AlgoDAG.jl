@@ -91,6 +91,24 @@ using .StandInBenchmarkTools
         @test m.time >= 0
         @test m.allocs >= 0
         @test m.bytes >= 0
+
+        # A mutating edge times its deepcopy and cannot quantise to zero.
+        ts = [measure_edge(identity, 1; mutates = true, seconds = 0.01).time for _ = 1:10]
+        @test all(>(0), ts)
+    end
+
+    @testset "mutating plan allocations match execution" begin
+        dag = ChoiceDAG(:x)
+        add_edge!(dag, :sorter, :x, :y, v -> (sort!(v); v); mutates = true)
+        v = rand(1:1000, 64)
+        res = tune_dag!(dag, :y, v; test_input = copy(v), seconds_per_edge = 0.01)
+        plan = compile_plan(dag, res.path)
+        x = copy(v)
+        plan(x)  # compile before measuring
+        reported = sum(res.bytes[id] for id in res.path)
+        actual = @allocated plan(x)
+        @test reported > 0
+        @test abs(actual - reported) <= 0.1 * reported
     end
 
     @testset "verification" begin
