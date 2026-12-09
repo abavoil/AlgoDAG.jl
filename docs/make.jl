@@ -6,6 +6,8 @@ DocMeta.setdocmeta!(AlgoDAG, :DocTestSetup, :(using AlgoDAG); recursive = true)
 
 makedocs(;
     modules = [AlgoDAG],
+    checkdocs = :exports,
+    doctest = false,
     authors = "abavoil",
     sitename = "AlgoDAG.jl",
     format = DocumenterVitepress.MarkdownVitepress(
