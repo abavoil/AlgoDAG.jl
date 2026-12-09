@@ -110,24 +110,29 @@ function _prune(labels::Vector{ParetoOption})
     return kept
 end
 
-# Keep at most n non-dominated options, including the byte- and allocation-optimal
-# ones that :memory and :allocations select by, plus an even spread of the rest.
-# This bounds the DP when the true frontier is exponential.
+# Reserve the min-byte, min-allocation and fastest options in that priority order
+# (only the first two fit when n == 2), then fill spare slots from an even time
+# spread. Reserved slots are never overwritten, so both selection criteria keep
+# their extremes; the duplicate-free set also avoids shrinking the frontier.
 function _cap_labels(labels::Vector{ParetoOption}, n::Int)
     length(labels) <= n && return labels
     sorted = sort(labels; by = _pareto_key)
-    idxs = round.(Int, range(1, length(sorted); length = n))
-    # The even spread can miss the extremes that :memory and :allocations select by.
-    if n >= 2
-        for (slot, idx) in enumerate((
-            argmin(i -> sorted[i].bytes, eachindex(sorted)),
-            argmin(i -> sorted[i].allocs, eachindex(sorted)),
-        ))
-            idx in idxs && continue
-            idxs[slot] = idx
-        end
+    extremes = (
+        argmin(i -> sorted[i].bytes, eachindex(sorted)),
+        argmin(i -> sorted[i].allocs, eachindex(sorted)),
+        1,
+    )
+    kept = Int[]
+    for idx in extremes
+        length(kept) >= n && break
+        idx in kept || push!(kept, idx)
     end
-    return sorted[sort(unique(idxs))]
+    for idx in round.(Int, range(1, length(sorted); length = n))
+        length(kept) >= n && break
+        idx in kept && continue
+        push!(kept, idx)
+    end
+    return sorted[sort(kept)]
 end
 
 function _save_plan(res::TuneResult, dag::ChoiceDAG, target::NodeId, path::String)

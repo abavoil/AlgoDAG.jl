@@ -72,11 +72,11 @@ tune!(dag, target::NodeId, real_input;
       equivalent=semantic_equal, rtol=1e-8, atol=1e-10,
       type_warning=:warn, max_pareto=32)::TuneResult
     Verifies on test_input, times edges, solves the shortest path, computes the
-    time/bytes Pareto frontier, and optionally writes a TOML plan.
+    time/bytes/allocations Pareto frontier, and optionally writes a TOML plan.
 
 struct ParetoOption
-    path::Vector{EdgeId}; time::Float64; bytes::Int
-    A non-dominated (time, bytes) plan kept in TuneResult.pareto.
+    path::Vector{EdgeId}; time::Float64; bytes::Int; allocs::Int
+    A non-dominated (time, bytes, allocs) plan kept in TuneResult.pareto.
 
 struct TuneResult
     path::Vector{EdgeId}; estimated_time::Float64
