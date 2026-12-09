@@ -363,6 +363,12 @@ using .StandInBenchmarkTools
         @test_throws ArgumentError load_plan(d2, path)
     end
 
+    @testset "renamed example_aoc layout stays hermetic" begin
+        # The leftover plans are gitignored, so behaviour alone cannot fail before the fix.
+        src = read(joinpath(@__DIR__, "runtests.jl"), String)
+        @test !occursin("isdir(joinpath(root, \"examples\", \"example1\"))", src)
+    end
+
     @testset "renamed example_aoc layout" begin
         root = dirname(@__DIR__)
         for rel in (
