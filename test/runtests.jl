@@ -399,7 +399,7 @@ AlgoDAG.measure_edge(e::_TieEdge, x; mutates::Bool, seconds::Float64) =
 
     @testset "deterministic tie-break for exactly equal measured times" begin
         paths = Vector{Vector{EdgeId}}()
-        for _ in 1:8
+        for _ = 1:8
             dag = ChoiceDAG(:x)
             add_edge!(dag, :b, :x, :y, _TieEdge(0, 0))  # reverse order on purpose
             add_edge!(dag, :a, :x, :y, _TieEdge(0, 0))
@@ -421,7 +421,7 @@ AlgoDAG.measure_edge(e::_TieEdge, x; mutates::Bool, seconds::Float64) =
         @test tune!(by_allocs, :y, 0; seconds_per_edge = 0.001).path == [:b]
 
         labels = [
-            ParetoOption([:c], 1.0, 16),
+            ParetoOption([:c], 1.0, 8),
             ParetoOption([:a], 1.0, 8),
             ParetoOption([:b], 1.0, 8),
         ]
