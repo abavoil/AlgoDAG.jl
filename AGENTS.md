@@ -15,7 +15,7 @@ Julia package for turning a DAG of alternative implementations into a verified, 
 ## Agent skills
 
 - Use `worktree-orchestrator` to execute scored `Todo` issues through `In review`: isolated worktrees, TDD two-commit flow, `make check` gates, adversarial review, and Draft-to-Ready PR handoff.
-- Use `ai-rice-triage` to refine `Backlog` issues and score/reprioritize `Todo` issues: evidence-based AI-RICE, agent-ready gates, and `Backlog → Todo` promotion.
+- Use `write-issue` to file new issues and to refine `Backlog` issues and score/reprioritize `Todo` issues: evidence-based AI-RICE, agent-ready gates, and `Backlog → Todo` promotion.
 
 GitHub Issues and their native statuses remain the source of truth; `ROADMAP.md` is only a design/prioritization record. Never commit `TODO.md`, `plan.md`, `tasks.md`, or changelog edits. Release notes come from PR metadata via `.github/release.yml`; add a three-bullet TL;DR with benchmark impact when publishing. Releases only after gates pass on `main`; `make release VERSION=x.y.z` re-runs self-tuning, tags and publishes.
 
