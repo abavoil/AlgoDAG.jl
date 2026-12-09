@@ -119,7 +119,7 @@ mkpath(plan_dir)
 p1_path = joinpath(plan_dir, "day00_part1.toml")
 p2_path = joinpath(plan_dir, "day00_part2.toml")
 if "--tune" in ARGS || !isfile(p1_path) || !isfile(p2_path)
-    res1 = AlgoDAG.tune!(
+    res1 = AlgoDAG.tune_dag!(
         dag,
         :part1,
         real_lines;
@@ -127,7 +127,7 @@ if "--tune" in ARGS || !isfile(p1_path) || !isfile(p2_path)
         test_input = test_lines,
         expected_test = 11,
     )
-    res2 = AlgoDAG.tune!(
+    res2 = AlgoDAG.tune_dag!(
         dag,
         :part2,
         real_lines;

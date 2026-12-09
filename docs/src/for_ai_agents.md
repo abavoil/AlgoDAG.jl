@@ -1,6 +1,6 @@
 # For AI agents
 
-Minimal path from candidate implementations to a verified, zero-overhead plan. Always run Julia with `--project`. Calls are qualified (`AlgoDAG.tune!`, `AlgoDAG.add_edge!`, `AlgoDAG.best_plan`, `AlgoDAG.load_plan`) because a user `startup.jl` can make the bare names ambiguous.
+Minimal path from candidate implementations to a verified, zero-overhead plan. Always run Julia with `--project`. `tune_dag!` is exported and safe unqualified alongside BenchmarkTools; other calls are qualified (`AlgoDAG.add_edge!`, `AlgoDAG.best_plan`, `AlgoDAG.load_plan`) because a user `startup.jl` can make the bare names ambiguous. The old `AlgoDAG.tune!` is a deprecated alias.
 
 ```julia
 using AlgoDAG
@@ -20,7 +20,7 @@ AlgoDAG.add_edge!(dag, :parse_loop,  :lines, :ints,   parse_loop)
 AlgoDAG.add_edge!(dag, :answer,      :ints,  :result, answer)
 
 # 3. Verify on test_input, benchmark on real input, save the winning plan
-res = AlgoDAG.tune!(dag, :result, real;
+res = tune_dag!(dag, :result, real;
             plan_path = "plans/answer.toml",
             test_input = test, expected_test = 6)
 AlgoDAG.best_plan(res)   # winning edge ids, fastest path
@@ -30,12 +30,12 @@ const PLAN = AlgoDAG.load_plan(dag, "plans/answer.toml")
 PLAN(real)       # 6
 ```
 
-Tune once to write the TOML; later runs skip `AlgoDAG.tune!` and just `AlgoDAG.load_plan` the saved file.
+Tune once to write the TOML; later runs skip `tune_dag!` and just `AlgoDAG.load_plan` the saved file.
 
 ## Rules (non-negotiable)
 
 - **Unique edge ids** — plans serialize by id; `add_edge!` rejects duplicates.
-- **Acyclic DAG** — `tune!` throws on cycles; check with `is_acyclic`.
+- **Acyclic DAG** — `tune_dag!` throws on cycles; check with `is_acyclic`.
 - **Reachability** — only nodes reachable from `start` that can also reach `target` are verified and tuned.
 - **Semantic equality** — alternatives at a node must agree on `test_input` (`semantic_equal`: `1 == 1.0 == 1//1`, floats by `rtol`/`atol`, `Bool` ≠ number). Verification errors name the edge, both values and types.
 - **`mutates=true`** — fresh `deepcopy` per eval and `evals=1`; keep the flag accurate.
@@ -66,7 +66,7 @@ is_acyclic(dag)::Bool
 measure_edge(fn::F, x::X; mutates::Bool, seconds::Float64) where {F,X}
     NamedTuple (time, allocs, bytes); time in seconds. Use this type barrier.
 
-tune!(dag, target::NodeId, real_input;
+tune_dag!(dag, target::NodeId, real_input;
       plan_path=nothing, test_input=nothing, expected_test=nothing,
       seconds_per_edge=0.05, verify_all_edges=true,
       equivalent=semantic_equal, rtol=1e-8, atol=1e-10,

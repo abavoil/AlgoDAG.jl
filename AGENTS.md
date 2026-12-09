@@ -36,7 +36,7 @@ GitHub Issues and their native statuses remain the source of truth; `ROADMAP.md`
 
 ## Gotchas
 
-- A user `startup.jl` loading BenchmarkTools/Graphs makes `tune!`/`add_edge!` ambiguous in scripts — qualify as `AlgoDAG.tune!` / `AlgoDAG.add_edge!`.
+- A user `startup.jl` loading BenchmarkTools/Graphs makes `add_edge!` ambiguous in scripts — qualify as `AlgoDAG.add_edge!`. Use `tune_dag!` unqualified; legacy `AlgoDAG.tune!` is a deprecated alias.
 - Julia 1.13 uses `[sources]` for path deps, not a `{path=...}` table in `[deps]`.
 - `JuliaFormatter` is a test extra; activate a temp env or `Pkg.add("JuliaFormatter")` before formatting.
 - Registry prior art is in `DEPS_NOTES.md` (`LinearSolveAutotune`, `IsApprox`, `StructEquality`); check it before adding overlapping features.

@@ -96,7 +96,7 @@ expected_test = reference(test_ids)
 plan_path = joinpath(@__DIR__, "plans", "self_tuning_demo.toml")
 mkpath(dirname(plan_path))
 
-res = AlgoDAG.tune!(
+res = AlgoDAG.tune_dag!(
     dag,
     :score,
     real_ids;

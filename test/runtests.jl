@@ -24,7 +24,31 @@ end
 AlgoDAG.measure_edge(e::_FixedEdge, x; mutates::Bool, seconds::Float64) =
     (time = e.time, allocs = e.allocs, bytes = e.bytes)
 
+# Stands in for BenchmarkTools, which also exports `tune!` from a user startup.jl.
+module StandInBenchmarkTools
+export tune!
+tune!(args...; kwargs...) = :benchmarktools
+end
+using .StandInBenchmarkTools
+
 @testset "AlgoDAG.jl" begin
+    @testset "unqualified tune_dag! alongside a competing tune! export" begin
+        @test :tune_dag! in names(AlgoDAG)
+        @test !(:tune! in names(AlgoDAG))
+        @test isdefined(AlgoDAG, :tune!)
+        @test Main.tune_dag! === AlgoDAG.tune_dag!
+        @test isdefined(Main, :tune!)
+        @test Main.tune! === StandInBenchmarkTools.tune!
+    end
+
+    @testset "deprecated tune! alias stays callable" begin
+        dag = ChoiceDAG(:x)
+        add_edge!(dag, :only, :x, :y, identity)
+        res = AlgoDAG.tune!(dag, :y, [1]; seconds_per_edge = 0.001)
+        @test res isa TuneResult
+        @test res.path == [:only]
+    end
+
     @testset "graph" begin
         dag = ChoiceDAG(:lines)
         add_edge!(dag, :parse, :lines, :vecs, identity)
@@ -66,7 +90,7 @@ AlgoDAG.measure_edge(e::_FixedEdge, x; mutates::Bool, seconds::Float64) =
         add_edge!(dag, :good, :x, :y, identity)
         add_edge!(dag, :bad, :x, :y, x -> x .+ 1)
         err = try
-            tune!(dag, :y, [1, 2]; test_input = [1, 2], seconds_per_edge = 0.001)
+            tune_dag!(dag, :y, [1, 2]; test_input = [1, 2], seconds_per_edge = 0.001)
             nothing
         catch e
             e
@@ -76,7 +100,7 @@ AlgoDAG.measure_edge(e::_FixedEdge, x; mutates::Bool, seconds::Float64) =
 
         dag2 = ChoiceDAG(:x)
         add_edge!(dag2, :only, :x, :y, identity)
-        @test_throws ArgumentError tune!(
+        @test_throws ArgumentError tune_dag!(
             dag2,
             :y,
             [1];
@@ -93,7 +117,7 @@ AlgoDAG.measure_edge(e::_FixedEdge, x; mutates::Bool, seconds::Float64) =
         add_edge!(dag, :fast, :x, :mid, identity)
         add_edge!(dag, :last, :mid, :y, identity)
         path = joinpath(mktempdir(), "plan.toml")
-        res = tune!(
+        res = tune_dag!(
             dag,
             :y,
             [1, 2, 3];
@@ -128,7 +152,7 @@ AlgoDAG.measure_edge(e::_FixedEdge, x; mutates::Bool, seconds::Float64) =
     @testset "zero-edge plan loads as identity" begin
         dag = ChoiceDAG(:x)
         path = joinpath(mktempdir(), "identity.toml")
-        tune!(
+        tune_dag!(
             dag,
             :x,
             [1];
@@ -158,7 +182,7 @@ AlgoDAG.measure_edge(e::_FixedEdge, x; mutates::Bool, seconds::Float64) =
         dag = ChoiceDAG(:x)
         add_edge!(dag, :int_edge, :x, :y, identity)
         add_edge!(dag, :float_edge, :x, :y, x -> Float64.(x))
-        @test_throws ArgumentError tune!(
+        @test_throws ArgumentError tune_dag!(
             dag,
             :y,
             [1, 2];
@@ -166,7 +190,7 @@ AlgoDAG.measure_edge(e::_FixedEdge, x; mutates::Bool, seconds::Float64) =
             type_warning = :error,
             seconds_per_edge = 0.001,
         )
-        @test tune!(
+        @test tune_dag!(
             dag,
             :y,
             [1, 2];
@@ -233,7 +257,7 @@ AlgoDAG.measure_edge(e::_FixedEdge, x; mutates::Bool, seconds::Float64) =
     @testset "expected_test requires test_input" begin
         dag = ChoiceDAG(:x)
         add_edge!(dag, :bad, :x, :y, x -> x .+ 1)
-        @test_throws ArgumentError tune!(
+        @test_throws ArgumentError tune_dag!(
             dag,
             :y,
             [1];
@@ -243,13 +267,13 @@ AlgoDAG.measure_edge(e::_FixedEdge, x; mutates::Bool, seconds::Float64) =
     end
 
     @testset "cycles, plan validation, mutating edges" begin
-        # 1. tune! rejects a cyclic DAG at the cycle guard.
+        # 1. tune_dag! rejects a cyclic DAG at the cycle guard.
         cyclic = ChoiceDAG(:a)
         add_edge!(cyclic, :ab, :a, :b, identity)
         add_edge!(cyclic, :ba, :b, :a, identity)
         @test !is_acyclic(cyclic)
         cyc_err = try
-            tune!(cyclic, :a, [1])
+            tune_dag!(cyclic, :a, [1])
             nothing
         catch e
             e
@@ -262,7 +286,7 @@ AlgoDAG.measure_edge(e::_FixedEdge, x; mutates::Bool, seconds::Float64) =
         add_edge!(good, :ab, :x, :y, identity)
         add_edge!(good, :bc, :y, :z, identity)
         plan_path = joinpath(mktempdir(), "plan.toml")
-        tune!(good, :z, [1]; plan_path, test_input = [1], seconds_per_edge = 0.001)
+        tune_dag!(good, :z, [1]; plan_path, test_input = [1], seconds_per_edge = 0.001)
         @test load_plan(good, plan_path)([1]) == [1]  # plan itself is valid
 
         broken_chain = ChoiceDAG(:x)
@@ -327,7 +351,7 @@ AlgoDAG.measure_edge(e::_FixedEdge, x; mutates::Bool, seconds::Float64) =
         d2 = ChoiceDAG(:c)
         add_edge!(d2, :e, :c, :b, x -> x * 100)
         path = joinpath(mktempdir(), "plan.toml")
-        tune!(d1, :b, 1; plan_path = path, seconds_per_edge = 0.001)
+        tune_dag!(d1, :b, 1; plan_path = path, seconds_per_edge = 0.001)
         @test_throws ArgumentError load_plan(d2, path)
     end
 
@@ -377,7 +401,7 @@ AlgoDAG.measure_edge(e::_FixedEdge, x; mutates::Bool, seconds::Float64) =
             add_edge!(dag, Symbol("fast", i), Symbol("n", i), Symbol("n", i+1), fast_edge)
             add_edge!(dag, Symbol("slow", i), Symbol("n", i), Symbol("n", i+1), slow_edge)
         end
-        elapsed = @elapsed result = @test_warn "capped" tune!(
+        elapsed = @elapsed result = @test_warn "capped" tune_dag!(
             dag,
             Symbol("n", n),
             0;
@@ -388,14 +412,14 @@ AlgoDAG.measure_edge(e::_FixedEdge, x; mutates::Bool, seconds::Float64) =
         @test length(result.pareto) <= 4
 
         # Capping must not drop the memory-optimal path (:memory selects by bytes).
-        capped = @test_warn "capped" tune!(
+        capped = @test_warn "capped" tune_dag!(
             dag,
             Symbol("n", n),
             0;
             max_pareto = 2,
             seconds_per_edge = 0.001,
         )
-        uncapped = tune!(
+        uncapped = tune_dag!(
             dag,
             Symbol("n", n),
             0;
@@ -414,7 +438,8 @@ AlgoDAG.measure_edge(e::_FixedEdge, x; mutates::Bool, seconds::Float64) =
         add_edge!(dag, :fast, :x, :y, _FixedEdge(1e-6, 245_952, 9))
         add_edge!(dag, :mid, :x, :y, _FixedEdge(3e-6, 114_768, 4))
         add_edge!(dag, :slow, :x, :y, _FixedEdge(5e-6, 144, 5))
-        uncapped = tune!(dag, :y, 0; max_pareto = typemax(Int), seconds_per_edge = 0.001)
+        uncapped =
+            tune_dag!(dag, :y, 0; max_pareto = typemax(Int), seconds_per_edge = 0.001)
         min_bytes = argmin(p -> p.bytes, uncapped.pareto)
         min_allocs = argmin(p -> p.allocs, uncapped.pareto)
         @test length(uncapped.pareto) == 3
@@ -422,8 +447,13 @@ AlgoDAG.measure_edge(e::_FixedEdge, x; mutates::Bool, seconds::Float64) =
         @test min_allocs.path == [:mid]
         @test best_plan(uncapped) == [:fast]
 
-        capped =
-            @test_warn "capped" tune!(dag, :y, 0; max_pareto = 2, seconds_per_edge = 0.001)
+        capped = @test_warn "capped" tune_dag!(
+            dag,
+            :y,
+            0;
+            max_pareto = 2,
+            seconds_per_edge = 0.001,
+        )
         @test length(capped.pareto) <= 2
         @test any(p -> p.path == min_bytes.path, capped.pareto)
         @test any(p -> p.path == min_allocs.path, capped.pareto)
@@ -457,7 +487,7 @@ AlgoDAG.measure_edge(e::_FixedEdge, x; mutates::Bool, seconds::Float64) =
         dag = ChoiceDAG(:x)
         add_edge!(dag, :alloc, :x, :y, alloc)
         add_edge!(dag, :lean, :x, :y, lean)
-        res = tune!(dag, :y, 0; test_input = 0, seconds_per_edge = 0.001)
+        res = tune_dag!(dag, :y, 0; test_input = 0, seconds_per_edge = 0.001)
         @test best_plan(res) == res.path
         @test best_plan(res) in ([:alloc], [:lean])
         @test best_plan(res; criterion = :memory) == [:lean]
@@ -468,7 +498,7 @@ AlgoDAG.measure_edge(e::_FixedEdge, x; mutates::Bool, seconds::Float64) =
         drift = ChoiceDAG(:x)
         add_edge!(drift, :int, :x, :y, identity)
         add_edge!(drift, :float, :x, :y, x -> Float64(x))
-        @test_warn "representation drift" tune!(
+        @test_warn "representation drift" tune_dag!(
             drift,
             :y,
             1;
@@ -483,7 +513,7 @@ AlgoDAG.measure_edge(e::_FixedEdge, x; mutates::Bool, seconds::Float64) =
             dag = ChoiceDAG(:x)
             add_edge!(dag, :b, :x, :y, _TieEdge(0, 0))  # reverse order on purpose
             add_edge!(dag, :a, :x, :y, _TieEdge(0, 0))
-            res = tune!(dag, :y, [1, 2, 3]; seconds_per_edge = 0.001)
+            res = tune_dag!(dag, :y, [1, 2, 3]; seconds_per_edge = 0.001)
             push!(paths, res.path)
             @test best_plan(res; criterion = :pareto) == [[:a], [:b]]
         end
@@ -493,12 +523,12 @@ AlgoDAG.measure_edge(e::_FixedEdge, x; mutates::Bool, seconds::Float64) =
         by_bytes = ChoiceDAG(:x)
         add_edge!(by_bytes, :a, :x, :y, _TieEdge(16, 1))
         add_edge!(by_bytes, :b, :x, :y, _TieEdge(8, 9))
-        @test tune!(by_bytes, :y, 0; seconds_per_edge = 0.001).path == [:b]
+        @test tune_dag!(by_bytes, :y, 0; seconds_per_edge = 0.001).path == [:b]
 
         by_allocs = ChoiceDAG(:x)
         add_edge!(by_allocs, :a, :x, :y, _TieEdge(8, 9))
         add_edge!(by_allocs, :b, :x, :y, _TieEdge(8, 1))
-        @test tune!(by_allocs, :y, 0; seconds_per_edge = 0.001).path == [:b]
+        @test tune_dag!(by_allocs, :y, 0; seconds_per_edge = 0.001).path == [:b]
 
         labels = [
             ParetoOption([:c], 1.0, 8, 0),
@@ -515,7 +545,8 @@ AlgoDAG.measure_edge(e::_FixedEdge, x; mutates::Bool, seconds::Float64) =
         add_edge!(dag, :alloc, :x, :mid, v -> (sink[] = Vector{Int}(undef, 1000); v))
         add_edge!(dag, :lean, :x, :mid, identity)
         add_edge!(dag, :last, :mid, :y, identity)
-        res = tune!(dag, :y, [1, 2, 3]; test_input = [1, 2, 3], seconds_per_edge = 0.001)
+        res =
+            tune_dag!(dag, :y, [1, 2, 3]; test_input = [1, 2, 3], seconds_per_edge = 0.001)
         s = to_mermaid(dag, res)
         @test s isa String
         @test occursin("flowchart", s)
@@ -535,7 +566,8 @@ AlgoDAG.measure_edge(e::_FixedEdge, x; mutates::Bool, seconds::Float64) =
         add_edge!(dag, :alloc, :x, :mid, v -> (sink[] = Vector{Int}(undef, 1000); v))
         add_edge!(dag, :lean, :x, :mid, identity)
         add_edge!(dag, :last, :mid, :y, identity)
-        res = tune!(dag, :y, [1, 2, 3]; test_input = [1, 2, 3], seconds_per_edge = 0.001)
+        res =
+            tune_dag!(dag, :y, [1, 2, 3]; test_input = [1, 2, 3], seconds_per_edge = 0.001)
         report = report_markdown(res, (time = 1e-3, allocs = 10, bytes = 100); dag)
         @test report isa String
         @test occursin("beginner", report)

@@ -79,7 +79,7 @@ mkpath(dirname(plan_path))
 # Reference: Float64 Kahan on the test set.
 reference = score_kahan((Float64.(test_data[1]), Float64.(test_data[2])))
 
-res = AlgoDAG.tune!(
+res = AlgoDAG.tune_dag!(
     dag,
     :score,
     real_data;

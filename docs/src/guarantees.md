@@ -2,7 +2,7 @@
 
 ## What verification promises
 
-Before any edge is benchmarked, `tune!` checks every alternative that reaches the same node. The default relation is **semantic equality, not identity**: different numeric types with equal values are accepted, and floating-point results use a tolerance.
+Before any edge is benchmarked, `tune_dag!` checks every alternative that reaches the same node. The default relation is **semantic equality, not identity**: different numeric types with equal values are accepted, and floating-point results use a tolerance.
 
 - `1`, `1.0` and `1//1` are equal. `[1, 2]` and `[1.0, 2.0]` are equal. `(1, 2)` and `(1.0, 2.0)` are equal.
 - Two floats within `rtol`/`atol` (defaults `1e-8` / `1e-10`) are equal; two NaNs are equal to each other.
@@ -21,8 +21,8 @@ A stricter mode is planned: nodes will be able to declare an expected representa
 2. Saved plans reference known edge ids and chain from `start` to the declared target; `load_plan` rejects broken chains.
 3. Loaded plans are type-stable — enforced with `JET.@test_opt` in the test suite.
 4. `mutates=true` edges are verified and benchmarked on fresh copies, and compiled plans deepcopy the input before each mutating edge, so execution matches tuning and input data is not corrupted.
-5. Input determinism is the caller's responsibility: `tune!` never seeds or advances the global RNG.
-6. Diagnostics are strictly opt-in. `scripts/diagnose.jl` is a standalone CLI that loads JET in a throwaway environment; it adds no runtime dependency and never changes `tune!` or compiled-plan behaviour.
+5. Input determinism is the caller's responsibility: `tune_dag!` never seeds or advances the global RNG.
+6. Diagnostics are strictly opt-in. `scripts/diagnose.jl` is a standalone CLI that loads JET in a throwaway environment; it adds no runtime dependency and never changes `tune_dag!` or compiled-plan behaviour.
 7. Exactly tied measured times are resolved by bytes, then allocations, then EdgeId, in the shortest-path DP and in Pareto ordering. Only exact equality is a tie: near-equal times still favour the faster edge, and a saved plan is the way to pin that choice.
 
 ## What is not guaranteed

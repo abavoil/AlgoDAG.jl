@@ -16,7 +16,7 @@ examples/
 - **One folder per example:** `<name>/<name>.jl`, plus optional `data/` and `plans/` subfolders.
 - **Inputs stay with the example; plans are generated there.** Files the example reads live in its `data/` directory; plans it writes live in its `plans/` directory. Nothing reads from — or writes to — a root-level `data/` or `plans/`.
 - **Resolve paths from `@__DIR__`.** Every script uses `joinpath(@__DIR__, ...)` for its data and plan files, so it runs from the repository root with `julia --project=. examples/<name>/<name>.jl`.
-- **Qualify `AlgoDAG` API calls** in standalone scripts (`AlgoDAG.add_edge!`, `AlgoDAG.tune!`, `AlgoDAG.load_plan`, ...): a user's `startup.jl` may load BenchmarkTools/Graphs and make the unqualified exports ambiguous.
+- **Qualify `AlgoDAG` API calls** in standalone scripts (`AlgoDAG.add_edge!`, `AlgoDAG.load_plan`, ...): a user's `startup.jl` may load BenchmarkTools/Graphs and make the unqualified exports ambiguous. Use `tune_dag!` for tuning; the old `AlgoDAG.tune!` is a deprecated alias.
 - **Per-example documentation:** a folder may carry its own `README.jl` / `AGENTS.jl` document files. Run them with `julia --project=. <path>` to print their text.
 
 Saved plan TOMLs are **generated, not tracked**: they are machine-specific and would churn on every run. Each `plans/` folder keeps a `.gitkeep`; an example tunes automatically when its plan is missing, or you can force it with `--tune` / `make <example>`.

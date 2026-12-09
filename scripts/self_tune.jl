@@ -123,7 +123,7 @@ plan_dir = joinpath(@__DIR__, "plans")
 mkpath(plan_dir)
 plan_path = joinpath(plan_dir, "self_tune.toml")
 
-res = AlgoDAG.tune!(
+res = AlgoDAG.tune_dag!(
     meta,
     :path,
     real_input;
