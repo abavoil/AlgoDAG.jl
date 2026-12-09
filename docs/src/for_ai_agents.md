@@ -38,7 +38,7 @@ Tune once to write the TOML; later runs skip `tune_dag!` and just `AlgoDAG.load_
 - **Acyclic DAG** — `tune_dag!` throws on cycles; check with `is_acyclic`.
 - **Reachability** — only nodes reachable from `start` that can also reach `target` are verified and tuned.
 - **Semantic equality** — alternatives at a node must agree on `test_input` (`semantic_equal`: `1 == 1.0 == 1//1`, floats by `rtol`/`atol`, `Bool` ≠ number). Verification errors name the edge, both values and types.
-- **`mutates=true`** — fresh `deepcopy` per eval and `evals=1`; keep the flag accurate.
+- **`mutates=true`** — fresh `deepcopy` per eval; keep the flag accurate.
 - **Representation** — keep `:pairs` and `:sorted` at separate nodes; collapsing them breaks DP optimal substructure.
 - **Zero dispatch** — a concrete `CompiledPlan{Tuple}` unrolled via `Base.tail`, bound to a `const`; never loop over `Vector{Function}`. Mutating edges pay one deepcopy.
 - **`--project`** — always run `julia --project ...` so the right environment is used.

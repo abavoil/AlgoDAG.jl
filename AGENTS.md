@@ -28,7 +28,7 @@ GitHub Issues and their native statuses remain the source of truth; `ROADMAP.md`
 ## Hard boundaries
 
 - **Benchmark through a function barrier**: `measure_edge(fn::F, x::X; ...) where {F,X}`. Never call `edge.fn(x)` inside a generic timing loop; `Chairmarks.@b` `.time` is seconds and also exposes `.allocs`/`.bytes`.
-- **`mutates=true`** edges need a fresh `deepcopy` per eval and `evals=1`; keep the flag accurate.
+- **`mutates=true`** edges need a fresh `deepcopy` per eval; keep the flag accurate.
 - **Zero overhead** = concrete `CompiledPlan{Tuple}` unrolled with `@inline _run_plan(Base.tail(funcs), first(funcs)(x))`, bound to a `const`. Never loop over `Vector{Function}`.
 - **Edge IDs are unique** (plans serialize by id); reject duplicates in `add_edge!`. DAG must be acyclic (`Graphs.is_cyclic`); tune only nodes reachable from `start` that can reach `target`.
 - **Verification contract**: alternatives at a node must be *semantically equal* on `test_input` (`semantic_equal`: `1 == 1.0 == 1//1`, float `rtol`/`atol`, recursive containers, `Bool`≠number, NaN/missing). Errors name the edge, both values and types. Equal values of different types only warn (`type_warning`). Strict node-declared representation is deferred.
