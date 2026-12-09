@@ -49,6 +49,14 @@ using .StandInBenchmarkTools
         @test res.path == [:only]
     end
 
+    @testset "compile_plan docstring attaches to compile_plan, not _barrier" begin
+        plan_doc = string(Base.Docs.doc(AlgoDAG.compile_plan))
+        barrier_doc = string(Base.Docs.doc(AlgoDAG._barrier))
+        @test occursin("compile_plan", plan_doc)
+        @test occursin("Build a zero-overhead plan", plan_doc)
+        @test !occursin("Build a zero-overhead plan", barrier_doc)
+    end
+
     @testset "graph" begin
         dag = ChoiceDAG(:lines)
         add_edge!(dag, :parse, :lines, :vecs, identity)
