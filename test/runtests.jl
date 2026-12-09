@@ -404,7 +404,7 @@ AlgoDAG.measure_edge(e::_TieEdge, x; mutates::Bool, seconds::Float64) =
         acc = Ref(0)
         quick(x) = (sink[] = Vector{UInt8}(undef, 200_000); x)
         many(x) = begin
-            for _ in 1:200
+            for _ = 1:200
                 sink[] = Vector{Int}(undef, 1)
             end
             x
@@ -422,13 +422,8 @@ AlgoDAG.measure_edge(e::_TieEdge, x; mutates::Bool, seconds::Float64) =
             add_edge!(dag, id, :s, :m, fn)
             add_edge!(dag, Symbol(id, "_2"), :m, :t, fn)
         end
-        capped = @test_warn "capped" tune!(
-            dag,
-            :t,
-            0;
-            max_pareto = 2,
-            seconds_per_edge = 0.001,
-        )
+        capped =
+            @test_warn "capped" tune!(dag, :t, 0; max_pareto = 2, seconds_per_edge = 0.001)
         uncapped = tune!(dag, :t, 0; max_pareto = typemax(Int), seconds_per_edge = 0.001)
         @test length(capped.pareto) <= 2
         @test any(p -> p.bytes == minimum(q -> q.bytes, uncapped.pareto), capped.pareto)
