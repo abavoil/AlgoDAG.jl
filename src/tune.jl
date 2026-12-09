@@ -87,9 +87,12 @@ function _apply(e::ChoiceEdge, x)
     return e.mutates ? e.fn(deepcopy(x)) : e.fn(x)
 end
 
+# ParetoOption stores time and bytes but not allocations, so its final key is the path.
+_pareto_key(p::ParetoOption) = (p.time, p.bytes, p.path)
+
 function _prune(labels::Vector{ParetoOption})
     kept = ParetoOption[]
-    for a in labels
+    for a in sort(labels; by = _pareto_key)
         dominated = false
         for b in labels
             b === a && continue
@@ -109,7 +112,7 @@ end
 # and evenly spacing the rest. This bounds the DP when the true frontier is exponential.
 function _cap_labels(labels::Vector{ParetoOption}, n::Int)
     length(labels) <= n && return labels
-    sorted = sort(labels; by = p -> p.time)
+    sorted = sort(labels; by = _pareto_key)
     idxs = round.(Int, range(1, length(sorted); length = n))
     # The even spread can miss the lowest-bytes option, which :memory plans select by.
     min_bytes_idx = argmin([p.bytes for p in sorted])
@@ -259,16 +262,24 @@ function tune!(
     end
 
     # Fastest path: shortest path in a DAG, O(V + E).
+    # Exact time ties go to fewer bytes, then fewer allocations, then lower EdgeId.
     dist = Dict{NodeId,Float64}(n => Inf for n in relevant)
+    dist_bytes = Dict{NodeId,Int}(n => 0 for n in relevant)
+    dist_allocs = Dict{NodeId,Int}(n => 0 for n in relevant)
     dist[dag.start] = 0.0
-    prev_edge = Dict{NodeId,EdgeId}()
+    prev_edge = Dict{NodeId,EdgeId}(n => n for n in relevant)
     for u in topo
         for e in dag.adj[u]
             e.dst in relevant || continue
-            cand = dist[u] + edge_times[e.id]
-            if cand < dist[e.dst]
-                dist[e.dst] = cand
-                prev_edge[e.dst] = e.id
+            cand = (
+                dist[u] + edge_times[e.id],
+                dist_bytes[u] + edge_bytes[e.id],
+                dist_allocs[u] + edge_allocs[e.id],
+                e.id,
+            )
+            current = (dist[e.dst], dist_bytes[e.dst], dist_allocs[e.dst], prev_edge[e.dst])
+            if cand < current
+                dist[e.dst], dist_bytes[e.dst], dist_allocs[e.dst], prev_edge[e.dst] = cand
             end
         end
     end
@@ -318,7 +329,7 @@ function tune!(
             end
         end
     end
-    pareto = sort(labels[target]; by = p -> p.time)
+    pareto = sort(labels[target]; by = _pareto_key)
     isempty(pareto) &&
         push!(pareto, ParetoOption(path, dist[target], sum(edge_bytes[id] for id in path)))
 

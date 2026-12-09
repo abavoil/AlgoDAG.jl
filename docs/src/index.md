@@ -40,6 +40,8 @@ The equality contract is on [Guarantees](guarantees.md).
 
 Every edge records `.time`, `.allocs` and `.bytes` from Chairmarks. `tune!` computes a Pareto frontier over `(time, bytes)` across all reachable paths and stores it in the plan TOML alongside the edge metrics. The default selection is the fastest path; `best_plan(res; criterion=:memory)` picks the lowest-allocation option and `criterion=:pareto` lists all options.
 
+Exactly equal measured times are broken by bytes, then allocations, then EdgeId, in both the fastest path and the Pareto ordering. Time stays primary: near-equal times are not ties, so pin a plan if a jitter-prone choice must stay fixed.
+
 ```julia
 res = tune!(dag, :part1, lines)
 res.pareto              # non-dominated (path, time, bytes) options
