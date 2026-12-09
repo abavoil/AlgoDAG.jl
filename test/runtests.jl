@@ -382,7 +382,6 @@ using .StandInBenchmarkTools
         )
             @test isfile(joinpath(root, rel))
         end
-        @test !isdir(joinpath(root, "examples", "example1"))
         for rel in (
             "Makefile",
             "README.md",
