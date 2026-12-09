@@ -7,6 +7,7 @@ fmt:
 	julia -e 'using Pkg; Pkg.activate(; temp=true); Pkg.add("JuliaFormatter"); using JuliaFormatter; format(["src", "test", "examples", "scripts", "docs/make.jl"]; overwrite=true)'
 
 docs:
+	julia --project=docs -e 'using Pkg; Pkg.instantiate()'
 	julia --project=docs docs/make.jl
 
 day00:

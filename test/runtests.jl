@@ -161,6 +161,19 @@ using TOML
         @test !haskey(get(project, "compat", Dict()), "Preferences")
     end
 
+    @testset "docs target instantiates docs env before rendering" begin
+        out, err = IOBuffer(), IOBuffer()
+        cmd = Cmd(Cmd(["make", "-n", "docs"]); dir = dirname(@__DIR__))
+        @test success(pipeline(cmd; stdout = out, stderr = err))
+        lines = collect(eachline(IOBuffer(String(take!(out)) * String(take!(err)))))
+        instantiate = findfirst(
+            l -> occursin("--project=docs", l) && occursin("Pkg.instantiate()", l),
+            lines,
+        )
+        render = findfirst(l -> occursin("docs/make.jl", l), lines)
+        @test instantiate !== nothing && render !== nothing && instantiate < render
+    end
+
     @testset "release requires VERSION" begin
         repo = dirname(@__DIR__)
         function make_release(args...)
