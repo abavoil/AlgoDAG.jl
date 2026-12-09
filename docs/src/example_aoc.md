@@ -83,9 +83,9 @@ flowchart LR
     n6["hist_rle"]
     n7["part2"]
     n8["left_counts"]
-    n2 -- "  4.9 μs   <br/>17.2 kB (6)" --> n8
-    n3 -- "   9.7 μs   <br/>34.4 kB (12)" --> n5
-    n3 -- "   2.4 μs   <br/>26.8 kB (16)" --> n6
+    n2 -- "  4.6 μs   <br/>17.2 kB (6)" --> n8
+    n3 -- "   9.0 μs   <br/>34.4 kB (12)" --> n5
+    n3 -- "   3.4 μs   <br/>26.8 kB (16)" --> n6
     n3 --> n4
     n3 --> n4
     n3 --> n4
@@ -93,13 +93,13 @@ flowchart LR
     n8 -- " 1.1 μs  <br/>0.0 B (0)" --> n7
     n6 -- " 2.7 μs  <br/>0.0 B (0)" --> n7
     n3 == " 1.1 μs  <br/>0.0 B (0)" ==> n7
-    n1 == "  4.0 μs  <br/>8.1 kB (6)" ==> n2
-    n1 -- "    62.9 μs     <br/>109.7 kB (2.0 k)" --> n2
-    n2 -- "   3.3 μs   <br/>18.4 kB (16)" --> n3
-    n2 == "   2.8 μs   <br/>10.3 kB (10)" ==> n3
-    n2 -- " 49.5 μs  <br/>8.1 kB (6)" --> n3
-    n2 -- "    62.2 μs     <br/>382.0 kB (8.0 k)" --> n3
-    n2 -- " 11.8 μs  <br/>8.1 kB (6)" --> n3
+    n1 == "  3.8 μs  <br/>8.1 kB (6)" ==> n2
+    n1 -- "    61.5 μs     <br/>109.7 kB (2.0 k)" --> n2
+    n2 == "   3.0 μs   <br/>18.4 kB (16)" ==> n3
+    n2 -- "   3.2 μs   <br/>18.8 kB (20)" --> n3
+    n2 -- " 46.3 μs  <br/>8.1 kB (6)" --> n3
+    n2 -- "    59.1 μs     <br/>382.0 kB (8.0 k)" --> n3
+    n2 -- " 11.5 μs  <br/>8.1 kB (6)" --> n3
 ```
 
 17 edges: two parsers, five sorters, three part-1 kernels and five part-2 paths. The small `day00` example uses the same idea with nine edges and the classic AoC sample (answers 11 and 31).
@@ -133,17 +133,17 @@ For part 1 the report begins:
 
 | | beginner | tuned |
 |---|---:|---:|
-| time (µs) | 2850.13 | 6.33 |
-| allocations | 2618 | 16 |
-| bytes | 103264 | 18880 |
+| time (µs) | 2954.33 | 7.55 |
+| allocations | 2618 | 26 |
+| bytes | 103264 | 27584 |
 
-Speedup: 450.0x faster
+Speedup: 391.2x faster
 
 Winning edges: `parse_manual`, `sort_inplace!`, `p1_loop`
 ````
 
 Part 2 follows the same shape with `p2_sorted_scan` as the last winning edge; both reports end with a `flowchart` whose thick arrows trace the chosen path. Timings are machine-specific.
 
-The winners parse bytes into preallocated `Int` vectors, sort those fresh vectors in place (`mutates=true`), and scan sorted data without building a histogram object. The Pareto frontier keeps lower-memory alternatives (using `sort_quick`) at roughly twice the time. Answers are verified against the beginner solution before the script prints them.
+The winners parse bytes into preallocated `Int` vectors, sort those fresh vectors in place (`mutates=true`, whose measured cost now includes its deepcopy), and scan sorted data without building a histogram object. The Pareto frontier keeps lower-memory alternatives (using `sort_quick`) at roughly twice the time. Answers are verified against the beginner solution before the script prints them.
 
 Inputs live in each example's `data/` directory and generated plans in `plans/`; paths resolve from `@__DIR__`. Plan TOMLs are machine-specific and gitignored.

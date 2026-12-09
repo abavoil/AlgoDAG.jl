@@ -23,11 +23,14 @@ function report_markdown(res::TuneResult, beginner::NamedTuple; dag::ChoiceDAG):
     println(io, "| allocations | ", round(Int, beginner.allocs), " | ", tuned_allocs, " |")
     println(io, "| bytes | ", round(Int, beginner.bytes), " | ", tuned_bytes, " |")
     println(io)
+    speedup =
+        isfinite(tuned_time) && tuned_time > 0 ?
+        round(beginner.time / tuned_time; digits = 1) : nothing
     println(
         io,
         "Speedup: ",
-        round(beginner.time / max(tuned_time, eps(Float64)); digits = 1),
-        "x faster",
+        speedup === nothing ? "n/a (tuned time is zero or non-finite)" :
+        string(speedup, "x faster"),
     )
     println(io)
     println(io, "Winning edges: ", join(["`$(id)`" for id in res.path], ", "))

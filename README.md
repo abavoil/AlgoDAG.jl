@@ -11,7 +11,7 @@ A Julia package for turning a DAG of alternative implementations into a verified
 - Verifies that all alternatives reaching a node agree on a test input before benchmarking anything.
 - Times every edge with Chairmarks, recording time, allocations and bytes.
 - Picks the fastest path by dynamic programming, and also reports a time/memory Pareto frontier.
-- Saves the winner to a TOML plan and reloads it as a concrete tuple of functions that executes with no dispatch or allocation overhead.
+- Saves the winner to a TOML plan and reloads it as a concrete tuple of functions that executes with zero dispatch; mutating edges pay one deepcopy.
 
 ## Install and run
 

@@ -36,7 +36,7 @@ See the [Examples](example.md) overview for the three worked examples.
 - A small declarative graph API with unique edge ids and an acyclic invariant (`ChoiceDAG`, `add_edge!`).
 - Verification on supplied inputs before any timing, with errors that name the offending edge.
 - A structured `TuneResult` plus a human-readable bottleneck table from `show`.
-- Saved plans reloaded into a concrete `CompiledPlan` that executes without dispatch or allocation overhead.
+- Saved plans reloaded into a concrete `CompiledPlan` that executes with zero dispatch; mutating edges pay one deepcopy.
 - Per-edge time and memory metrics with Pareto choices; the fastest path is the default.
 - A documented semantic-equivalence relation, so "same value" is a guarantee rather than an assumption.
 

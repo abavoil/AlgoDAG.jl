@@ -1,6 +1,6 @@
 """    struct CompiledPlan{F<:Tuple}
 
-A concrete tuple of functions unrolled at call time. Bind it to a `const` for zero dispatch, zero allocation execution.
+A concrete tuple of functions unrolled at call time. Bind it to a `const` for zero dispatch; mutating edges pay one deepcopy.
 """
 struct CompiledPlan{F<:Tuple}
     funcs::F

@@ -76,12 +76,18 @@ m.time
 ```
 """
 function measure_edge(fn::F, x::X; mutates::Bool, seconds::Float64) where {F,X}
-    if mutates
-        s = @b deepcopy(x) fn(_) evals=1 seconds=seconds
+    s = if mutates
+        # The copy is part of the edge: time it, and let Chairmarks pick evals so
+        # a fast edge cannot quantise to a single zero-length sample.
+        @b fn(deepcopy(x)) seconds=seconds
     else
-        s = @b fn(x) seconds=seconds
+        @b fn(x) seconds=seconds
     end
-    return (time = s.time, allocs = round(Int, s.allocs), bytes = round(Int, s.bytes))
+    return (
+        time = max(s.time, 1e-9),
+        allocs = round(Int, s.allocs),
+        bytes = round(Int, s.bytes),
+    )
 end
 
 function _apply(e::ChoiceEdge, x)
