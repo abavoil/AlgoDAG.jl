@@ -1,11 +1,12 @@
 """    ParetoOption
 
-A non-dominated `(path, time, bytes)` plan discovered while tuning. Returned inside [`TuneResult`](@ref).
+A non-dominated `(path, time, bytes, allocs)` plan discovered while tuning. Returned inside [`TuneResult`](@ref).
 """
 struct ParetoOption
     path::Vector{EdgeId}
     time::Float64
     bytes::Int
+    allocs::Int
 end
 
 """    TuneResult
@@ -87,8 +88,8 @@ function _apply(e::ChoiceEdge, x)
     return e.mutates ? e.fn(deepcopy(x)) : e.fn(x)
 end
 
-# ParetoOption stores time and bytes but not allocations, so its final key is the path.
-_pareto_key(p::ParetoOption) = (p.time, p.bytes, p.path)
+# Exact ties break by time, bytes, allocations, then path.
+_pareto_key(p::ParetoOption) = (p.time, p.bytes, p.allocs, p.path)
 
 function _prune(labels::Vector{ParetoOption})
     kept = ParetoOption[]
@@ -98,7 +99,8 @@ function _prune(labels::Vector{ParetoOption})
             b === a && continue
             if b.time <= a.time &&
                b.bytes <= a.bytes &&
-               (b.time < a.time || b.bytes < a.bytes)
+               b.allocs <= a.allocs &&
+               (b.time < a.time || b.bytes < a.bytes || b.allocs < a.allocs)
                 dominated = true
                 break
             end
@@ -108,18 +110,29 @@ function _prune(labels::Vector{ParetoOption})
     return kept
 end
 
-# Keep at most n non-dominated options, preserving both extremes (fastest, lowest-bytes)
-# and evenly spacing the rest. This bounds the DP when the true frontier is exponential.
+# Reserve the min-byte, min-allocation and fastest options in that priority order
+# (only the first two fit when n == 2), then fill spare slots from an even time
+# spread. Reserved slots are never overwritten, so both selection criteria keep
+# their extremes; the duplicate-free set also avoids shrinking the frontier.
 function _cap_labels(labels::Vector{ParetoOption}, n::Int)
     length(labels) <= n && return labels
     sorted = sort(labels; by = _pareto_key)
-    idxs = round.(Int, range(1, length(sorted); length = n))
-    # The even spread can miss the lowest-bytes option, which :memory plans select by.
-    min_bytes_idx = argmin([p.bytes for p in sorted])
-    if !(min_bytes_idx in idxs)
-        idxs[end] = min_bytes_idx
+    extremes = (
+        argmin(i -> sorted[i].bytes, eachindex(sorted)),
+        argmin(i -> sorted[i].allocs, eachindex(sorted)),
+        1,
+    )
+    kept = Int[]
+    for idx in extremes
+        length(kept) >= n && break
+        idx in kept || push!(kept, idx)
     end
-    return sorted[sort(unique(idxs))]
+    for idx in round.(Int, range(1, length(sorted); length = n))
+        length(kept) >= n && break
+        idx in kept && continue
+        push!(kept, idx)
+    end
+    return sorted[sort(kept)]
 end
 
 function _save_plan(res::TuneResult, dag::ChoiceDAG, target::NodeId, path::String)
@@ -137,6 +150,7 @@ function _save_plan(res::TuneResult, dag::ChoiceDAG, target::NodeId, path::Strin
                 "edges" => String.(p.path),
                 "time" => p.time,
                 "bytes" => p.bytes,
+                "allocs" => p.allocs,
             ) for p in res.pareto
         ],
     )
@@ -148,9 +162,9 @@ end
 
 """    tune!(dag, target, real_input; plan_path=nothing, test_input=nothing, expected_test=nothing, seconds_per_edge=0.05, verify_all_edges=true, equivalent=semantic_equal, rtol=1e-8, atol=1e-10, type_warning=:warn, max_pareto=32) -> TuneResult
 
-Verify alternatives on `test_input`, benchmark every relevant edge, solve the fastest path, compute the time/memory Pareto frontier, and optionally save a TOML plan.
+Verify alternatives on `test_input`, benchmark every relevant edge, solve the fastest path, compute the time/bytes/allocations Pareto frontier, and optionally save a TOML plan.
 
-`max_pareto` bounds the frontier kept at each node (default 32). When a node exceeds it, `tune!` warns once and keeps a spread of up to `max_pareto` options — the fastest, the lowest-bytes, and evenly spaced options in between. An uncapped DAG with `n` independent time/bytes trade-offs grows as 2^n; the cap keeps tuning bounded. Pass `typemax(Int)` to disable it.
+`max_pareto` bounds the frontier kept at each node (default 32). When a node exceeds it, `tune!` warns once and keeps a spread of up to `max_pareto` options — including the lowest-byte and lowest-allocation options — and evenly spaced options in between. An uncapped DAG with `n` independent trade-offs grows as 2^n; the cap keeps tuning bounded. Pass `typemax(Int)` to disable it.
 
 Verification uses [`semantic_equal`](@ref) by default: equal values of different numeric types agree, floats use `rtol`/`atol`, and different concrete types for equivalent values emit a `type_warning` (`:warn`, `:error`, or `:none`). Pass a two-argument callable as `equivalent` to replace the relation entirely.
 
@@ -295,9 +309,9 @@ function tune!(
         cur = dag.edges[eid].src
     end
 
-    # Pareto frontier over (time, bytes) across all reachable paths.
+    # Pareto frontier over (time, bytes, allocs) across all reachable paths.
     labels = Dict{NodeId,Vector{ParetoOption}}(n => ParetoOption[] for n in relevant)
-    push!(labels[dag.start], ParetoOption(EdgeId[], 0.0, 0))
+    push!(labels[dag.start], ParetoOption(EdgeId[], 0.0, 0, 0))
     warned = false
     for u in topo
         # Every predecessor of u is processed already, so its labels are complete:
@@ -324,14 +338,22 @@ function tune!(
                         [lab.path..., e.id],
                         lab.time + edge_times[e.id],
                         lab.bytes + edge_bytes[e.id],
+                        lab.allocs + edge_allocs[e.id],
                     ),
                 )
             end
         end
     end
     pareto = sort(labels[target]; by = _pareto_key)
-    isempty(pareto) &&
-        push!(pareto, ParetoOption(path, dist[target], sum(edge_bytes[id] for id in path)))
+    isempty(pareto) && push!(
+        pareto,
+        ParetoOption(
+            path,
+            dist[target],
+            sum(edge_bytes[id] for id in path),
+            sum(edge_allocs[id] for id in path),
+        ),
+    )
 
     res = TuneResult(
         path,
@@ -351,12 +373,13 @@ end
 
 """    best_plan(result::TuneResult; criterion=:time)
 
-Select edges from a tuned result. `:time` (default) returns the fastest path, `:memory` the lowest-byte Pareto option, `:pareto` all Pareto paths.
+Select edges from a tuned result. `:time` (default) returns the fastest path, `:memory` the lowest-byte Pareto option, `:allocations` the lowest-allocation Pareto option, and `:pareto` all Pareto paths.
 
 ```julia
 res = tune!(dag, :part1, lines)
 best_plan(res)                  # fastest path
 best_plan(res; criterion=:memory)
+best_plan(res; criterion=:allocations)
 ```
 """
 function best_plan(res::TuneResult; criterion::Symbol = :time)
@@ -365,6 +388,14 @@ function best_plan(res::TuneResult; criterion::Symbol = :time)
         isempty(res.pareto) && return res.path
         return argmin(p -> p.bytes, res.pareto).path
     end
+    if criterion === :allocations
+        isempty(res.pareto) && return res.path
+        return argmin(p -> p.allocs, res.pareto).path
+    end
     criterion === :pareto && return [p.path for p in res.pareto]
-    throw(ArgumentError("unknown criterion $criterion; use :time, :memory, or :pareto"))
+    throw(
+        ArgumentError(
+            "unknown criterion $criterion; use :time, :memory, :allocations, or :pareto",
+        ),
+    )
 end

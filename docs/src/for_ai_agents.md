@@ -72,11 +72,11 @@ tune!(dag, target::NodeId, real_input;
       equivalent=semantic_equal, rtol=1e-8, atol=1e-10,
       type_warning=:warn, max_pareto=32)::TuneResult
     Verifies on test_input, times edges, solves the shortest path, computes the
-    time/bytes Pareto frontier, and optionally writes a TOML plan.
+    time/bytes/allocations Pareto frontier, and optionally writes a TOML plan.
 
 struct ParetoOption
-    path::Vector{EdgeId}; time::Float64; bytes::Int
-    A non-dominated (time, bytes) plan kept in TuneResult.pareto.
+    path::Vector{EdgeId}; time::Float64; bytes::Int; allocs::Int
+    A non-dominated (time, bytes, allocs) plan kept in TuneResult.pareto.
 
 struct TuneResult
     path::Vector{EdgeId}; estimated_time::Float64
@@ -95,8 +95,8 @@ load_plan(dag, plan_path::AbstractString)::CompiledPlan
     Reads a saved TOML plan and validates the edge chain.
 
 best_plan(result::TuneResult; criterion::Symbol=:time)
-    Criteria: :time (default) and :memory -> Vector{EdgeId};
-    :pareto -> Vector{Vector{EdgeId}}.
+    Criteria: :time (default), :memory (lowest bytes) and :allocations
+    (fewest allocations) -> Vector{EdgeId}; :pareto -> Vector{Vector{EdgeId}}.
 ```
 
 ## Modeling rules
@@ -112,8 +112,8 @@ best_plan(result::TuneResult; criterion::Symbol=:time)
 - Plain-text `show`: edges sorted by share of total time (top = bottleneck),
   with allocations and bytes per edge.
 - Saved TOML: `[edge_timings]`, `[edge_allocations]`, `[edge_bytes]` keyed by
-  EdgeId, plus a `pareto` array with total time and total bytes.
-- `best_plan(res; criterion=:memory)` / `:pareto` re-read the same numbers.
+  EdgeId, plus a `pareto` array with total time, bytes and allocations.
+- `best_plan(res; criterion=:memory)` / `:allocations` / `:pareto` re-read the same numbers.
 - Gates: `Pkg.test()`, `Aqua.test_all(AlgoDAG)`, `JET.@test_opt` on the plan.
 
 Full signatures are on [API](api.md); the equality contract is on [Guarantees](guarantees.md).

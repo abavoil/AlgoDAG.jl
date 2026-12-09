@@ -14,6 +14,16 @@ end
 AlgoDAG.measure_edge(e::_TieEdge, x; mutates::Bool, seconds::Float64) =
     (time = 1e-6, allocs = e.allocs, bytes = e.bytes)
 
+# Measurement stub with a fixed time too, for trade-offs that must not jitter.
+struct _FixedEdge <: Function
+    time::Float64
+    bytes::Int
+    allocs::Int
+end
+(e::_FixedEdge)(x) = x
+AlgoDAG.measure_edge(e::_FixedEdge, x; mutates::Bool, seconds::Float64) =
+    (time = e.time, allocs = e.allocs, bytes = e.bytes)
+
 @testset "AlgoDAG.jl" begin
     @testset "graph" begin
         dag = ChoiceDAG(:lines)
@@ -97,6 +107,11 @@ AlgoDAG.measure_edge(e::_TieEdge, x; mutates::Bool, seconds::Float64) =
         @test !isempty(res.pareto)
         @test best_plan(res) == [:fast, :last]
         @test length(best_plan(res; criterion = :pareto)) == length(res.pareto)
+        saved = TOML.parsefile(path)
+        @test all(
+            p -> p["allocs"] == sum(saved["edge_allocations"][id] for id in p["edges"]),
+            saved["pareto"],
+        )
 
         plan = load_plan(dag, path)
         @test plan([1, 2, 3]) == [1, 2, 3]
@@ -389,7 +404,42 @@ AlgoDAG.measure_edge(e::_TieEdge, x; mutates::Bool, seconds::Float64) =
         )
         min_bytes = minimum(p -> p.bytes, uncapped.pareto)
         @test any(p -> p.bytes == min_bytes, capped.pareto)
+        min_allocs = minimum(p -> p.allocs, uncapped.pareto)
+        @test any(p -> p.allocs == min_allocs, capped.pareto)
         @test length(capped.pareto) <= 2
+    end
+
+    @testset "cap keeps byte and allocation extremes" begin
+        dag = ChoiceDAG(:x)
+        add_edge!(dag, :fast, :x, :y, _FixedEdge(1e-6, 245_952, 9))
+        add_edge!(dag, :mid, :x, :y, _FixedEdge(3e-6, 114_768, 4))
+        add_edge!(dag, :slow, :x, :y, _FixedEdge(5e-6, 144, 5))
+        uncapped = tune!(dag, :y, 0; max_pareto = typemax(Int), seconds_per_edge = 0.001)
+        min_bytes = argmin(p -> p.bytes, uncapped.pareto)
+        min_allocs = argmin(p -> p.allocs, uncapped.pareto)
+        @test length(uncapped.pareto) == 3
+        @test min_bytes.path == [:slow]
+        @test min_allocs.path == [:mid]
+        @test best_plan(uncapped) == [:fast]
+
+        capped =
+            @test_warn "capped" tune!(dag, :y, 0; max_pareto = 2, seconds_per_edge = 0.001)
+        @test length(capped.pareto) <= 2
+        @test any(p -> p.path == min_bytes.path, capped.pareto)
+        @test any(p -> p.path == min_allocs.path, capped.pareto)
+        @test best_plan(capped; criterion = :memory) == min_bytes.path
+
+        # A spare slot keeps the fastest option too.
+        kept = AlgoDAG._cap_labels(
+            [
+                ParetoOption([:fast], 1e-6, 245_952, 9),
+                ParetoOption([:noisy], 2e-6, 200_000, 10),
+                ParetoOption([:mid], 3e-6, 114_768, 4),
+                ParetoOption([:slow], 5e-6, 144, 5),
+            ],
+            3,
+        )
+        @test Set(p.path[1] for p in kept) == Set([:fast, :mid, :slow])
     end
 
     @testset "best_plan :memory and default type warning" begin
@@ -411,6 +461,9 @@ AlgoDAG.measure_edge(e::_TieEdge, x; mutates::Bool, seconds::Float64) =
         @test best_plan(res) == res.path
         @test best_plan(res) in ([:alloc], [:lean])
         @test best_plan(res; criterion = :memory) == [:lean]
+        @test best_plan(res; criterion = :allocations) == [:lean]
+        @test_throws ArgumentError best_plan(res; criterion = :bogus)
+        @test all(p -> p.allocs == sum(res.allocations[id] for id in p.path), res.pareto)
 
         drift = ChoiceDAG(:x)
         add_edge!(drift, :int, :x, :y, identity)
@@ -448,9 +501,9 @@ AlgoDAG.measure_edge(e::_TieEdge, x; mutates::Bool, seconds::Float64) =
         @test tune!(by_allocs, :y, 0; seconds_per_edge = 0.001).path == [:b]
 
         labels = [
-            ParetoOption([:c], 1.0, 8),
-            ParetoOption([:a], 1.0, 8),
-            ParetoOption([:b], 1.0, 8),
+            ParetoOption([:c], 1.0, 8, 0),
+            ParetoOption([:a], 1.0, 8, 0),
+            ParetoOption([:b], 1.0, 8, 0),
         ]
         @test [p.path[1] for p in AlgoDAG._prune(labels)] == [:a, :b, :c]
         @test [p.path[1] for p in AlgoDAG._cap_labels(labels, 2)] == [:a, :c]
