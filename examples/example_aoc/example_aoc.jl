@@ -315,7 +315,7 @@ display(b2)
 
 println("\n=== Iteration 2: tuning ", length(dag.edges), " alternative edges ===")
 mkpath(joinpath(@__DIR__, "plans"))
-res1 = AlgoDAG.tune!(
+res1 = AlgoDAG.tune_dag!(
     dag,
     :part1,
     real_lines;
@@ -324,7 +324,7 @@ res1 = AlgoDAG.tune!(
     expected_test = 11,
     seconds_per_edge = 0.01,
 )
-res2 = AlgoDAG.tune!(
+res2 = AlgoDAG.tune_dag!(
     dag,
     :part2,
     real_lines;

@@ -6,7 +6,7 @@ A Julia package for competitive programming workflows: define a DAG of alternati
 
 - A node is a `(logical quantity, data representation)` pair. Keeping `:pairs` and `:sorted` separate preserves optimal substructure for the DP.
 - `ChoiceDAG` and `add_edge!` build the graph; edge ids are unique because saved plans refer to them by name.
-- `tune!` verifies alternatives, times edges with Chairmarks, solves the DAG shortest path, and writes a TOML plan.
+- `tune_dag!` verifies alternatives, times edges with Chairmarks, solves the DAG shortest path, and writes a TOML plan.
 - `CompiledPlan` unrolls the saved function tuple with `Base.tail`, so a `const`-bound plan compiles down to direct composition.
 
 See the [Examples](example.md) overview for the three worked examples.
@@ -38,12 +38,12 @@ The equality contract is on [Guarantees](guarantees.md).
 
 ## Time vs memory
 
-Every edge records `.time`, `.allocs` and `.bytes` from Chairmarks. `tune!` computes a Pareto frontier over `(time, bytes, allocs)` across all reachable paths and stores it in the plan TOML alongside the edge metrics. The default selection is the fastest path; `best_plan(res; criterion=:memory)` picks the lowest-byte option, `criterion=:allocations` the one with fewest allocations, and `criterion=:pareto` lists all options.
+Every edge records `.time`, `.allocs` and `.bytes` from Chairmarks. `tune_dag!` computes a Pareto frontier over `(time, bytes, allocs)` across all reachable paths and stores it in the plan TOML alongside the edge metrics. The default selection is the fastest path; `best_plan(res; criterion=:memory)` picks the lowest-byte option, `criterion=:allocations` the one with fewest allocations, and `criterion=:pareto` lists all options.
 
 Exactly equal measured times are broken by bytes, then allocations, then EdgeId, in both the fastest path and the Pareto ordering. Time stays primary: near-equal times are not ties, so pin a plan if a jitter-prone choice must stay fixed.
 
 ```julia
-res = tune!(dag, :part1, lines)
+res = tune_dag!(dag, :part1, lines)
 res.pareto              # non-dominated (path, time, bytes, allocs) options
 best_plan(res)          # fastest (default)
 best_plan(res; criterion=:memory)

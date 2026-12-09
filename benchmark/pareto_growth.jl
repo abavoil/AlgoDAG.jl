@@ -1,7 +1,7 @@
 # Bounded regression for issue #12: 20 layers, two alternatives each — one
 # fast/high-bytes, one slow/low-bytes. Uncapped the frontier doubles every layer
 # (2^20) and dominance pruning is O(n^2); with the default max_pareto=32 cap,
-# tune! stays bounded. Run: julia --project=. benchmark/pareto_growth.jl
+# tune_dag! stays bounded. Run: julia --project=. benchmark/pareto_growth.jl
 using AlgoDAG
 
 layers = 20
@@ -19,7 +19,7 @@ for i = 0:(layers-1)
 end
 
 elapsed =
-    @elapsed res = AlgoDAG.tune!(dag, Symbol("n", layers), 0; seconds_per_edge = 0.001)
+    @elapsed res = AlgoDAG.tune_dag!(dag, Symbol("n", layers), 0; seconds_per_edge = 0.001)
 println(
     "layers=$layers elapsed=$(round(elapsed; digits=3))s pareto=$(length(res.pareto)) cap=32",
 )

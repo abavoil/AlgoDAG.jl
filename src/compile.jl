@@ -14,7 +14,7 @@ end
 
 Build a zero-overhead plan from ordered edge ids.
 
-`mutates=true` edges get a deepcopy barrier, matching `tune!`, so execution never corrupts the caller's input.
+`mutates=true` edges get a deepcopy barrier, matching `tune_dag!`, so execution never corrupts the caller's input.
 
 ```julia
 dag = ChoiceDAG(:a)

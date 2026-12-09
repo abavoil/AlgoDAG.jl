@@ -438,7 +438,8 @@ using .StandInBenchmarkTools
         add_edge!(dag, :fast, :x, :y, _FixedEdge(1e-6, 245_952, 9))
         add_edge!(dag, :mid, :x, :y, _FixedEdge(3e-6, 114_768, 4))
         add_edge!(dag, :slow, :x, :y, _FixedEdge(5e-6, 144, 5))
-        uncapped = tune!(dag, :y, 0; max_pareto = typemax(Int), seconds_per_edge = 0.001)
+        uncapped =
+            tune_dag!(dag, :y, 0; max_pareto = typemax(Int), seconds_per_edge = 0.001)
         min_bytes = argmin(p -> p.bytes, uncapped.pareto)
         min_allocs = argmin(p -> p.allocs, uncapped.pareto)
         @test length(uncapped.pareto) == 3
@@ -446,8 +447,13 @@ using .StandInBenchmarkTools
         @test min_allocs.path == [:mid]
         @test best_plan(uncapped) == [:fast]
 
-        capped =
-            @test_warn "capped" tune!(dag, :y, 0; max_pareto = 2, seconds_per_edge = 0.001)
+        capped = @test_warn "capped" tune_dag!(
+            dag,
+            :y,
+            0;
+            max_pareto = 2,
+            seconds_per_edge = 0.001,
+        )
         @test length(capped.pareto) <= 2
         @test any(p -> p.path == min_bytes.path, capped.pareto)
         @test any(p -> p.path == min_allocs.path, capped.pareto)
@@ -507,7 +513,7 @@ using .StandInBenchmarkTools
             dag = ChoiceDAG(:x)
             add_edge!(dag, :b, :x, :y, _TieEdge(0, 0))  # reverse order on purpose
             add_edge!(dag, :a, :x, :y, _TieEdge(0, 0))
-            res = tune!(dag, :y, [1, 2, 3]; seconds_per_edge = 0.001)
+            res = tune_dag!(dag, :y, [1, 2, 3]; seconds_per_edge = 0.001)
             push!(paths, res.path)
             @test best_plan(res; criterion = :pareto) == [[:a], [:b]]
         end
@@ -517,12 +523,12 @@ using .StandInBenchmarkTools
         by_bytes = ChoiceDAG(:x)
         add_edge!(by_bytes, :a, :x, :y, _TieEdge(16, 1))
         add_edge!(by_bytes, :b, :x, :y, _TieEdge(8, 9))
-        @test tune!(by_bytes, :y, 0; seconds_per_edge = 0.001).path == [:b]
+        @test tune_dag!(by_bytes, :y, 0; seconds_per_edge = 0.001).path == [:b]
 
         by_allocs = ChoiceDAG(:x)
         add_edge!(by_allocs, :a, :x, :y, _TieEdge(8, 9))
         add_edge!(by_allocs, :b, :x, :y, _TieEdge(8, 1))
-        @test tune!(by_allocs, :y, 0; seconds_per_edge = 0.001).path == [:b]
+        @test tune_dag!(by_allocs, :y, 0; seconds_per_edge = 0.001).path == [:b]
 
         labels = [
             ParetoOption([:c], 1.0, 8, 0),
@@ -539,7 +545,8 @@ using .StandInBenchmarkTools
         add_edge!(dag, :alloc, :x, :mid, v -> (sink[] = Vector{Int}(undef, 1000); v))
         add_edge!(dag, :lean, :x, :mid, identity)
         add_edge!(dag, :last, :mid, :y, identity)
-        res = tune_dag!(dag, :y, [1, 2, 3]; test_input = [1, 2, 3], seconds_per_edge = 0.001)
+        res =
+            tune_dag!(dag, :y, [1, 2, 3]; test_input = [1, 2, 3], seconds_per_edge = 0.001)
         s = to_mermaid(dag, res)
         @test s isa String
         @test occursin("flowchart", s)
@@ -559,7 +566,8 @@ using .StandInBenchmarkTools
         add_edge!(dag, :alloc, :x, :mid, v -> (sink[] = Vector{Int}(undef, 1000); v))
         add_edge!(dag, :lean, :x, :mid, identity)
         add_edge!(dag, :last, :mid, :y, identity)
-        res = tune_dag!(dag, :y, [1, 2, 3]; test_input = [1, 2, 3], seconds_per_edge = 0.001)
+        res =
+            tune_dag!(dag, :y, [1, 2, 3]; test_input = [1, 2, 3], seconds_per_edge = 0.001)
         report = report_markdown(res, (time = 1e-3, allocs = 10, bytes = 100); dag)
         @test report isa String
         @test occursin("beginner", report)

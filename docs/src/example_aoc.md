@@ -109,7 +109,7 @@ flowchart LR
 The search loop is deliberately mechanical:
 
 1. Ask an LLM for several implementations of each transition, with the node names fixed by representation.
-2. `tune!` runs every alternative on `data/day00_test.txt` and throws if two disagree — naming the exact `EdgeId`, both values and both types.
+2. `tune_dag!` runs every alternative on `data/day00_test.txt` and throws if two disagree — naming the exact `EdgeId`, both values and both types.
 3. Only then does Chairmarks time each edge, recording `.time`, `.allocs` and `.bytes`.
 4. Dynamic programming picks the fastest path and computes a Pareto frontier over time and memory.
 5. The winner is saved to a TOML plan and loaded into a `const CompiledPlan`, which runs as direct composition.

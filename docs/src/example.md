@@ -9,7 +9,7 @@ Every example is a self-contained folder under `examples/`: `<name>/<name>.jl`, 
 After tuning, `to_mermaid(dag, res)` renders the searched DAG as a Mermaid `flowchart`. Each edge label carries the measured time and bytes/allocations, and thick arrows mark the winning path:
 
 ```julia
-res = AlgoDAG.tune!(dag, :part2, lines; test_input = sample)
+res = AlgoDAG.tune_dag!(dag, :part2, lines; test_input = sample)
 println(AlgoDAG.to_mermaid(dag, res))
 ```
 

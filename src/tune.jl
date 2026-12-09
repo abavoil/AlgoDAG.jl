@@ -11,7 +11,7 @@ end
 
 """    TuneResult
 
-Structured result of [`tune!`](@ref). Fields: `path`, `estimated_time`, `timings`, `allocations`, `bytes`, `pareto`, `target`, `plan_path`. `show` prints a sorted bottleneck table; scripts can read the fields or the saved TOML.
+Structured result of [`tune_dag!`](@ref). Fields: `path`, `estimated_time`, `timings`, `allocations`, `bytes`, `pareto`, `target`, `plan_path`. `show` prints a sorted bottleneck table; scripts can read the fields or the saved TOML.
 """
 struct TuneResult
     path::Vector{EdgeId}
@@ -160,22 +160,22 @@ function _save_plan(res::TuneResult, dag::ChoiceDAG, target::NodeId, path::Strin
     return nothing
 end
 
-"""    tune!(dag, target, real_input; plan_path=nothing, test_input=nothing, expected_test=nothing, seconds_per_edge=0.05, verify_all_edges=true, equivalent=semantic_equal, rtol=1e-8, atol=1e-10, type_warning=:warn, max_pareto=32) -> TuneResult
+"""    tune_dag!(dag, target, real_input; plan_path=nothing, test_input=nothing, expected_test=nothing, seconds_per_edge=0.05, verify_all_edges=true, equivalent=semantic_equal, rtol=1e-8, atol=1e-10, type_warning=:warn, max_pareto=32) -> TuneResult
 
 Verify alternatives on `test_input`, benchmark every relevant edge, solve the fastest path, compute the time/bytes/allocations Pareto frontier, and optionally save a TOML plan.
 
-`max_pareto` bounds the frontier kept at each node (default 32). When a node exceeds it, `tune!` warns once and keeps a spread of up to `max_pareto` options — including the lowest-byte and lowest-allocation options — and evenly spaced options in between. An uncapped DAG with `n` independent trade-offs grows as 2^n; the cap keeps tuning bounded. Pass `typemax(Int)` to disable it.
+`max_pareto` bounds the frontier kept at each node (default 32). When a node exceeds it, `tune_dag!` warns once and keeps a spread of up to `max_pareto` options — including the lowest-byte and lowest-allocation options — and evenly spaced options in between. An uncapped DAG with `n` independent trade-offs grows as 2^n; the cap keeps tuning bounded. Pass `typemax(Int)` to disable it.
 
 Verification uses [`semantic_equal`](@ref) by default: equal values of different numeric types agree, floats use `rtol`/`atol`, and different concrete types for equivalent values emit a `type_warning` (`:warn`, `:error`, or `:none`). Pass a two-argument callable as `equivalent` to replace the relation entirely.
 
 ```julia
 dag = ChoiceDAG(:lines)
 add_edge!(dag, :parse, :lines, :vecs, identity)
-res = tune!(dag, :vecs, ["1 2"]; test_input=["1 2"], expected_test=["1 2"])
+res = tune_dag!(dag, :vecs, ["1 2"]; test_input=["1 2"], expected_test=["1 2"])
 res.path  # [:parse]
 ```
 """
-function tune!(
+function tune_dag!(
     dag::ChoiceDAG,
     target::NodeId,
     real_input;
@@ -211,7 +211,7 @@ function tune!(
         return
     end
     is_acyclic(dag) ||
-        throw(ArgumentError("DAG contains a cycle; tune! requires an acyclic graph"))
+        throw(ArgumentError("DAG contains a cycle; tune_dag! requires an acyclic graph"))
     haskey(dag.node_idx, target) ||
         throw(ArgumentError("target node $target is not in the DAG"))
 
@@ -376,7 +376,7 @@ end
 Select edges from a tuned result. `:time` (default) returns the fastest path, `:memory` the lowest-byte Pareto option, `:allocations` the lowest-allocation Pareto option, and `:pareto` all Pareto paths.
 
 ```julia
-res = tune!(dag, :part1, lines)
+res = tune_dag!(dag, :part1, lines)
 best_plan(res)                  # fastest path
 best_plan(res; criterion=:memory)
 best_plan(res; criterion=:allocations)
@@ -398,4 +398,17 @@ function best_plan(res::TuneResult; criterion::Symbol = :time)
             "unknown criterion $criterion; use :time, :memory, :allocations, or :pareto",
         ),
     )
+end
+
+"""    tune!(args...; kwargs...)
+
+Deprecated alias for [`tune_dag!`](@ref). Qualified `AlgoDAG.tune!` calls keep working; prefer `tune_dag!` in new code.
+
+```julia
+res = AlgoDAG.tune!(dag, :part1, lines)
+```
+"""
+function tune!(args...; kwargs...)
+    Base.depwarn("`AlgoDAG.tune!` is deprecated; use `tune_dag!` instead", :tune!)
+    return tune_dag!(args...; kwargs...)
 end
