@@ -8,7 +8,7 @@ A Julia package for turning a DAG of alternative implementations into a verified
 ## What it does
 
 - Defines nodes by `(value, representation)` and edges as alternative implementations of one transition.
-- Verifies that all alternatives reaching a node agree on a test input before benchmarking anything.
+- Verifies that all alternatives reaching a node agree on `test_input` before benchmarking anything (pass `test_input`; the default `nothing` skips verification).
 - Times every edge with Chairmarks, recording time, allocations and bytes.
 - Picks the fastest path by dynamic programming, and also reports a time/memory Pareto frontier.
 - Saves the winner to a TOML plan and reloads it as a concrete tuple of functions that executes with zero dispatch; mutating edges pay one deepcopy.

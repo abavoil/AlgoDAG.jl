@@ -1,12 +1,12 @@
 # AlgoDAG.jl
 
-A Julia package for competitive programming workflows: define a DAG of alternative implementations of each step, verify they agree on sample input, benchmark every edge, pick the fastest path with dynamic programming, persist the plan, and execute it with zero runtime overhead.
+A Julia package for competitive programming workflows: define a DAG of alternative implementations of each step, verify they agree on sample input when `test_input` is supplied (the default `nothing` skips verification), benchmark every edge, pick the fastest path with dynamic programming, persist the plan, and execute it with zero runtime overhead.
 
 ## How it works
 
 - A node is a `(logical quantity, data representation)` pair. Keeping `:pairs` and `:sorted` separate preserves optimal substructure for the DP.
 - `ChoiceDAG` and `add_edge!` build the graph; edge ids are unique because saved plans refer to them by name.
-- `tune_dag!` verifies alternatives, times edges with Chairmarks, solves the DAG shortest path, and writes a TOML plan when `plan_path` is given.
+- `tune_dag!` verifies alternatives when `test_input` is supplied (the default `nothing` skips verification), times edges with Chairmarks, solves the DAG shortest path, and writes a TOML plan when `plan_path` is given.
 - `CompiledPlan` unrolls the saved function tuple with `Base.tail`, so a `const`-bound plan compiles down to direct composition.
 
 See the [Examples](example.md) overview for the three worked examples; the `day00` walkthrough is folded into the Advent of Code page, so the `examples/` folder has four entries.
