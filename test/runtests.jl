@@ -659,6 +659,27 @@ using .StandInBenchmarkTools
         min_allocs = minimum(p -> p.allocs, uncapped.pareto)
         @test any(p -> p.allocs == min_allocs, capped.pareto)
         @test length(capped.pareto) <= 2
+
+        # Issue #60: the growth benchmark's layers must grow the frontier beyond a
+        # small cap. A 6-layer in-memory run keeps this fast (no 20-layer shell-out).
+        include(joinpath(@__DIR__, "..", "benchmark", "pareto_growth.jl"))
+        small, small_target = growth_dag(6)
+        grown = tune_dag!(
+            small,
+            small_target,
+            0;
+            max_pareto = typemax(Int),
+            seconds_per_edge = 0.001,
+        )
+        @test length(grown.pareto) == 16  # (3 even + 1) * (3 odd + 1), not 7
+        capped_growth = @test_warn "capped" tune_dag!(
+            small,
+            small_target,
+            0;
+            max_pareto = 4,
+            seconds_per_edge = 0.001,
+        )
+        @test length(capped_growth.pareto) <= 4
     end
 
     @testset "cap keeps byte and allocation extremes" begin
@@ -768,6 +789,23 @@ using .StandInBenchmarkTools
         s = to_mermaid(dag, res)
         @test s isa String
         @test occursin("flowchart", s)
+
+        # Issue #60: arbitrary node ids must not break out of a quoted Mermaid label.
+        quoted = ChoiceDAG(Symbol("a\"b"))
+        add_edge!(quoted, :step, Symbol("a\"b"), Symbol("line\ntwo\\end"), identity)
+        qs = to_mermaid(
+            quoted,
+            tune_dag!(quoted, Symbol("line\ntwo\\end"), 0; seconds_per_edge = 0.001),
+        )
+        @test occursin("n1[\"a#quot;b\"]", qs)
+        @test occursin("n2[\"line<br/>two#92;end\"]", qs)
+        @test !occursin("n1[\"a\"b\"]", qs)
+        for line in eachline(IOBuffer(qs))
+            startswith(line, "    n") || continue
+            occursin("[", line) || continue
+            @test match(r"""^    n[0-9]+\["[^"]*"\]$""", line) !== nothing
+        end
+
         @test occursin(r"[0-9]+\.[0-9] (ns|μs|ms|s)", s)
         @test occursin(r"[0-9]+\.[0-9] (B|kB|MB|GB|TB|PB) \([0-9]+", s)
         @test occursin("<br/>", s)
