@@ -1193,5 +1193,33 @@ using .StandInBenchmarkTools
         end
     end
 
+    @testset "issue #77: the formatter gate is wired into make check" begin
+        root = joinpath(@__DIR__, "..")
+        makefile = read(joinpath(root, "Makefile"), String)
+
+        # CI's `fast` job fails on formatting; the local gate must catch the same thing.
+        check_line = match(r"^check:\s*(.*)$"m, makefile)
+        @test check_line !== nothing
+        @test "fmt-check" in split(check_line === nothing ? "" : check_line[1])
+        @test occursin("fmt-check:", makefile)
+
+        # The gate checks the whole repo in read-only mode, exactly like CI, and its
+        # failure output must name files and give the fix command.
+        gate = joinpath(root, "scripts", "check_format.jl")
+        @test isfile(gate)
+        gate_src = isfile(gate) ? read(gate, String) : ""
+        @test occursin("JuliaFormatter", gate_src)
+        @test occursin("format(\".\"; overwrite = false)", gate_src)
+        @test occursin("make fmt", gate_src)
+        @test occursin("not formatted", gate_src)
+
+        # The formatter must live in a gitignored scratch env, not the package deps.
+        @test occursin("tmp/fmt-env", makefile)
+        ignored = read(joinpath(root, ".gitignore"), String)
+        @test occursin("/tmp/", ignored)
+        project = TOML.parsefile(joinpath(root, "Project.toml"))
+        @test !("JuliaFormatter" in keys(get(project, "deps", Dict())))
+    end
+
     Aqua.test_all(AlgoDAG)
 end
