@@ -828,5 +828,33 @@ using .StandInBenchmarkTools
         @test !occursin("plan_path = \"plans/", doc)
     end
 
+    @testset "issue #61 documentation accuracy" begin
+        # An explicit module docstring, not the README fallback that Docs.doc supplies
+        # for undocumented modules.
+        @test any(
+            k -> k isa Base.Docs.Binding && k.var === :AlgoDAG,
+            keys(Base.Docs.meta(AlgoDAG)),
+        )
+        module_doc = sprint(show, MIME("text/plain"), Base.Docs.doc(AlgoDAG))
+        @test occursin("tune_dag!", module_doc)
+        @test occursin("examples/", module_doc)
+
+        # The docs environment pins the versions its pages are built against.
+        doc_project = TOML.parsefile(joinpath(@__DIR__, "..", "docs", "Project.toml"))
+        compat = get(doc_project, "compat", Dict{String,Any}())
+        @test get(compat, "Documenter", "") == "1.20"
+        @test get(compat, "DocumenterVitepress", "") == "0.3"
+
+        # The install section states the minimum Julia version.
+        readme = read(joinpath(@__DIR__, "..", "README.md"), String)
+        @test occursin("Requires Julia 1.10 or newer", readme)
+
+        # No published docs page points at the unpublished roadmap.
+        for page in readdir(joinpath(@__DIR__, "..", "docs", "src"); join = true)
+            endswith(page, ".md") || continue
+            @test !occursin("ROADMAP.md", read(page, String))
+        end
+    end
+
     Aqua.test_all(AlgoDAG)
 end
