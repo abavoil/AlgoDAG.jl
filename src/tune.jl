@@ -181,9 +181,21 @@ end
 
 Verify alternatives on `test_input`, benchmark every relevant edge, solve the fastest path, compute the time/bytes/allocations Pareto frontier, and optionally save a TOML plan.
 
+Keywords:
+- `test_input`: value fed to the alternatives for verification; defaults to `nothing`, which skips verification entirely — disagreeing alternatives then pass silently.
+- `expected_test`: optional expected value checked at `target` during verification; requires `test_input`.
+- `plan_path`: TOML path to save the winning plan; `nothing` (default) saves nothing.
+- `seconds_per_edge`: Chairmarks time budget per edge in seconds (default `0.05`).
+- `verify_all_edges`: run the verification pass (default `true`); `false` compares no alternatives even when `test_input` is supplied.
+- `equivalent`: two-argument relation replacing [`semantic_equal`](@ref); `rtol`/`atol` apply only to `semantic_equal`.
+
 `max_pareto` bounds the frontier kept at each node (default 32). When a node exceeds it, `tune_dag!` warns once and keeps a spread of up to `max_pareto` options — including the lowest-byte and lowest-allocation options — and evenly spaced options in between. An uncapped DAG with `n` independent trade-offs grows as 2^n; the cap keeps tuning bounded. Pass `typemax(Int)` to disable it.
 
 Verification uses [`semantic_equal`](@ref) by default: equal values of different numeric types agree, floats use `rtol`/`atol`, and different concrete types for equivalent values emit a `type_warning` (`:warn`, `:error`, or `:none`). Pass a two-argument callable as `equivalent` to replace the relation entirely.
+
+# Throws
+
+`ArgumentError` if the DAG contains a cycle, if `target` is missing or unreachable from `start`, or if no timed path reaches it; if `type_warning` is not `:warn`, `:error` or `:none`, or `max_pareto < 1`; if `expected_test` is passed without `test_input`; or if verification fails — an alternative disagrees on `test_input`, the target differs from `expected_test`, or representation drift is configured as `type_warning = :error`.
 
 ```julia
 dag = ChoiceDAG(:lines)

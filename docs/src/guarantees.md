@@ -2,7 +2,7 @@
 
 ## What verification promises
 
-Before any edge is benchmarked, `tune_dag!` checks every alternative that reaches the same node. The default relation is **semantic equality, not identity**: different numeric types with equal values are accepted, and floating-point results use a tolerance.
+Before any edge is benchmarked, `tune_dag!` checks every alternative that reaches the same node — but only when you pass `test_input`; the default `nothing` skips verification entirely, so disagreeing alternatives pass silently. The default relation is **semantic equality, not identity**: different numeric types with equal values are accepted, and floating-point results use a tolerance.
 
 - `1`, `1.0` and `1//1` are equal. `[1, 2]` and `[1.0, 2.0]` are equal. `(1, 2)` and `(1.0, 2.0)` are equal.
 - Two floats within `rtol`/`atol` (defaults `1e-8` / `1e-10`) are equal; two NaNs are equal to each other.
