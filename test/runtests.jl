@@ -297,6 +297,53 @@ using .StandInBenchmarkTools
             collect(eachline(IOBuffer(src))),
         ) == 17
 
+        # Every callable named in a candidate block must exist: defined right
+        # there, defined by the source script, or a Base name available in Main.
+        function defined_names(ex)
+            out = Set{Symbol}()
+            ex isa Expr || return out
+            sig = ex.head === :function || ex.head === :(=) ? ex.args[1] : nothing
+            if sig isa Expr && sig.head === :call && sig.args[1] isa Symbol
+                push!(out, sig.args[1])  # only function definitions, not loop variables
+            end
+            for a in ex.args
+                union!(out, defined_names(a))
+            end
+            return out
+        end
+        function called_names(ex)
+            out = Set{Symbol}()
+            ex isa Expr || return out
+            if ex.head === :call && ex.args[1] isa Symbol
+                name = ex.args[1]
+                s = String(name)  # skip broadcast operators such as :.-
+                if !isempty(s) && (isletter(first(s)) || first(s) == '_')
+                    push!(out, name)
+                end
+            end
+            for a in ex.args
+                union!(out, called_names(a))
+            end
+            return out
+        end
+        source_defs = defined_names(Meta.parseall(src))
+        @test :parse_split in source_defs
+        @test :hist_dict in source_defs
+        bodies = [m.captures[1] for m in eachmatch(r"```julia\n(.*?)```"s, page)]
+        @test length(bodies) == 5
+        for body in bodies
+            ex = Meta.parseall(body)
+            local_defs = defined_names(ex)
+            calls = called_names(ex)
+            @test !isempty(calls)
+            for name in local_defs
+                @test name in source_defs  # candidates must exist in the source DAG
+            end
+            for name in calls
+                @test name in local_defs || name in source_defs || isdefined(Main, name)
+            end
+        end
+
         # day00's highlight must describe all nine of its edges.
         readme = read(joinpath(root, "examples", "README.md"), String)
         day00 = only(

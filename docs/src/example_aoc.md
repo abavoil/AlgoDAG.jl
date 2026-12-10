@@ -26,11 +26,10 @@ On the seeded 500-line input it returns **97684** / **108276**, taking roughly *
 
 An average developer — human or LLM — can usually think of several alternatives per step. Expand any block to see candidates AlgoDAG can compare. These are **reference signatures**, not standalone scripts: the runnable, verified bodies live in [`examples/example_aoc/example_aoc.jl`](https://github.com/abavoil/AlgoDAG.jl/blob/main/examples/example_aoc/example_aoc.jl), where each candidate is registered as a `ChoiceEdge`.
 
-### Parsing three ways
+### Parsing two ways
 
 ```julia
 # Reference signatures — full bodies in examples/example_aoc/example_aoc.jl
-parse_broadcast(lines) = [parse.(Int, split(l)) for l in lines]  # convenient, allocates
 parse_split(lines)     # preallocated vectors + parse.(Int, split(line))
 parse_manual(lines)    # codeunits + byte loop, no split, no intermediate strings
 ```
