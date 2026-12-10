@@ -57,8 +57,25 @@ using .StandInBenchmarkTools
         @test !occursin("Build a zero-overhead plan", barrier_doc)
 
         tune_doc = string(Base.Docs.doc(AlgoDAG.tune_dag!))
-        for kw in Base.kwarg_decl(first(methods(tune_dag!)))
-            @test occursin(string(kw), tune_doc)
+        # The signature already lists every keyword; only the prose documents them.
+        prose = last(split(tune_doc, "```"; limit = 3))
+        prose_lines = split(prose, '\n')
+        keyword_details = Dict(
+            :plan_path => "TOML path",
+            :test_input => "defaults to `nothing`",
+            :expected_test => "requires `test_input`",
+            :seconds_per_edge => "0.05",
+            :verify_all_edges => "default `true`",
+            :equivalent => "replacing [`semantic_equal`]",
+            :rtol => "rtol`/`atol`",
+            :atol => "rtol`/`atol`",
+            :type_warning => "emit a `type_warning` (`:warn`",
+            :max_pareto => "default 32",
+        )
+        @test sort(collect(keys(keyword_details))) ==
+              sort(Base.kwarg_decl(first(methods(tune_dag!))))
+        for (kw, detail) in keyword_details
+            @test any(l -> occursin(string(kw), l) && occursin(detail, l), prose_lines)
         end
         @test occursin("ArgumentError", tune_doc)
 

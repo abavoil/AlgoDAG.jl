@@ -7,7 +7,6 @@ A Julia package for competitive programming workflows: define a DAG of alternati
 - A node is a `(logical quantity, data representation)` pair. Keeping `:pairs` and `:sorted` separate preserves optimal substructure for the DP.
 - `ChoiceDAG` and `add_edge!` build the graph; edge ids are unique because saved plans refer to them by name.
 - `tune_dag!` verifies alternatives when `test_input` is supplied (the default `nothing` skips verification), times edges with Chairmarks, solves the DAG shortest path, and writes a TOML plan when `plan_path` is given.
->>>>>>> 4ef2206 (docs: verification is opt-in — document tune_dag! keywords and errors)
 - `CompiledPlan` unrolls the saved function tuple with `Base.tail`, so a `const`-bound plan compiles down to direct composition.
 
 See the [Examples](example.md) overview for the three worked examples; the `day00` walkthrough is folded into the Advent of Code page, so the `examples/` folder has four entries.
