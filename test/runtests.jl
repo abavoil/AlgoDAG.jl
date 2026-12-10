@@ -71,6 +71,7 @@ using .StandInBenchmarkTools
             :atol => "rtol`/`atol`",
             :type_warning => "emit a `type_warning` (`:warn`",
             :max_pareto => "default 32",
+            :time_tol => "default `0.01`",
         )
         @test sort(collect(keys(keyword_details))) ==
               sort(Base.kwarg_decl(first(methods(tune_dag!))))
@@ -84,6 +85,190 @@ using .StandInBenchmarkTools
             l -> occursin("Verifies that all alternatives", l) && occursin("test_input", l),
             split(readme, '\n'),
         )
+    end
+
+    @testset "time_tol near-tie winner selection (#64)" begin
+        opt(p, t, b, a) = ParetoOption(p, t, b, a)
+        fast = opt([:fast], 1.0, 100_000, 100)
+
+        # 0.4% apart: the byte-light path wins.
+        near = [fast, opt([:lean], 1.004, 100, 10)]
+        @test AlgoDAG._select_winner(near, 1.0, 0.01).path == [:lean]
+        @test AlgoDAG._select_winner(near, 1.0, 0.01).time == 1.004
+
+        # 1.5% apart: the fastest path wins.
+        @test AlgoDAG._select_winner([fast, opt([:lean], 1.015, 100, 10)], 1.0, 0.01).path ==
+              [:fast]
+
+        # The boundary is inclusive.
+        @test AlgoDAG._select_winner([fast, opt([:edge], 1.01, 100, 10)], 1.0, 0.01).path ==
+              [:edge]
+
+        # Resolved ties fall through bytes -> allocations -> steps -> edge ids.
+        @test AlgoDAG._select_winner(
+            [opt([:many], 1.0, 100, 9), opt([:few], 1.0, 100, 2)],
+            1.0,
+            0.01,
+        ).path == [:few]
+        @test AlgoDAG._select_winner(
+            [opt([:long, :path], 1.0, 100, 2), opt([:short], 1.0, 100, 2)],
+            1.0,
+            0.01,
+        ).path == [:short]
+        @test AlgoDAG._select_winner(
+            [opt([:b], 1.0, 100, 2), opt([:a], 1.0, 100, 2)],
+            1.0,
+            0.01,
+        ).path == [:a]
+
+        # time_tol = 0 keeps the exact-time ordering.
+        three = [opt([:slow], 1.02, 1, 1), fast, opt([:mid], 1.01, 2, 2)]
+        @test AlgoDAG._select_winner(three, 1.0, 0.0).path == [:fast]
+
+        # No candidate (capped frontier dropped the fastest) selects nothing.
+        @test AlgoDAG._select_winner([opt([:slow], 2.0, 1, 5)], 1.0, 0.01) === nothing
+    end
+
+    @testset "time_tol near-ties survive tolerant pruning (#64)" begin
+        opt(p, t, b, a) = ParetoOption(p, t, b, a)
+        fast_high_id = opt([:b], 1.0, 100, 10)
+        slow_low_id = opt([:a], 1.004, 100, 10)
+
+        # A 0.4% gap is inside the tolerance: neither label dominates the other,
+        # so both survive regardless of arrival order and the lower id wins.
+        for labels in ([fast_high_id, slow_low_id], [slow_low_id, fast_high_id])
+            pruned = AlgoDAG._prune(labels, 0.01)
+            @test Set(p.path for p in pruned) == Set([[:b], [:a]])
+            @test AlgoDAG._select_winner(pruned, 1.0, 0.01).path == [:a]
+        end
+
+        # Outside the tolerance, the faster label dominates and survives alone.
+        far = AlgoDAG._prune([opt([:b], 1.0, 100, 10), opt([:a], 1.015, 100, 10)], 0.01)
+        @test length(far) == 1 && far[1].path == [:b]
+
+        # time_tol = 0 reproduces the old exact-time frontier bit for bit.
+        old_prune(labels) = begin
+            kept = ParetoOption[]
+            for a in sort(labels; by = AlgoDAG._pareto_key)
+                dominated = false
+                for b in labels
+                    b === a && continue
+                    if b.time <= a.time &&
+                       b.bytes <= a.bytes &&
+                       b.allocs <= a.allocs &&
+                       (b.time < a.time || b.bytes < a.bytes || b.allocs < a.allocs)
+                        dominated = true
+                        break
+                    end
+                end
+                dominated || push!(kept, a)
+            end
+            kept
+        end
+        mixed = [
+            opt([:a], 1.0, 100, 5),
+            opt([:b], 1.0, 80, 9),
+            opt([:c], 1.001, 80, 5),
+            opt([:d], 2.0, 50, 2),
+            opt([:e], 0.5, 200, 20),
+        ]
+        @test AlgoDAG._prune(mixed, 0.0) == old_prune(mixed)
+
+        # Tolerant dominance is irreflexive and transitive, so pruning is a
+        # strict partial order rather than an order-dependent heuristic.
+        x = opt([:x], 1.0, 80, 3)
+        y = opt([:y], 1.011, 90, 4)
+        z = opt([:z], 1.022, 100, 5)
+        @test !AlgoDAG._dominates(x, x, 0.01)
+        @test AlgoDAG._dominates(x, y, 0.01) && AlgoDAG._dominates(y, z, 0.01)
+        @test AlgoDAG._dominates(x, z, 0.01)
+        @test !AlgoDAG._dominates(z, x, 0.01)
+
+        # Capping still reserves the byte/allocation extremes after tolerant pruning.
+        capped = AlgoDAG._cap_labels(
+            AlgoDAG._prune(
+                [
+                    opt([:fast], 1.0, 1000, 9),
+                    opt([:lean], 1.004, 10, 2),
+                    opt([:slow], 2.0, 1, 5),
+                ],
+                0.01,
+            ),
+            2,
+        )
+        @test Set(p.path for p in capped) == Set([[:lean], [:slow]])
+    end
+
+    @testset "time_tol winner is stable in equal-byte tuning (#64)" begin
+        times = Dict(:a => 1.004e-6, :b => 1e-6)
+        for order in ([:b, :a], [:a, :b])
+            dag = ChoiceDAG(:x)
+            for id in order
+                add_edge!(dag, id, :x, :y, _FixedEdge(times[id], 128, 4))
+            end
+            res = tune_dag!(dag, :y, 0; seconds_per_edge = 0.001)
+            @test res.path == [:a]
+            exact = tune_dag!(dag, :y, 0; time_tol = 0.0, seconds_per_edge = 0.001)
+            @test exact.path == [:b]
+        end
+    end
+
+    @testset "time_tol integrates with tuning, plans and validation (#64)" begin
+        dag = ChoiceDAG(:x)
+        add_edge!(dag, :quick, :x, :y, _FixedEdge(1e-6, 1_000_000, 100))
+        add_edge!(dag, :lean, :x, :y, _FixedEdge(1.004e-6, 128, 4))
+        plan_file = joinpath(mktempdir(), "plan.toml")
+        res = tune_dag!(dag, :y, 0; plan_path = plan_file, seconds_per_edge = 0.001)
+        @test res.path == [:lean]
+        @test res.estimated_time == 1.004e-6
+        @test [p.path for p in res.pareto] == [[:quick], [:lean]]
+        @test best_plan(res) == [:lean]
+        saved = TOML.parsefile(plan_file)
+        @test saved["edges"] == ["lean"]
+        @test saved["estimated_total_seconds"] == res.estimated_time
+
+        exact = tune_dag!(dag, :y, 0; time_tol = 0.0, seconds_per_edge = 0.001)
+        @test exact.path == [:quick]
+        @test exact.estimated_time == 1e-6
+        @test [p.path for p in exact.pareto] == [p.path for p in res.pareto]
+
+        err = try
+            tune_dag!(dag, :y, 0; time_tol = -0.1, seconds_per_edge = 0.001)
+            nothing
+        catch e
+            e
+        end
+        @test err isa ArgumentError
+        @test occursin("time_tol must be >= 0", sprint(showerror, err))
+    end
+
+    @testset "near-tie documentation matches time_tol behaviour (#64)" begin
+        page = read(joinpath(@__DIR__, "..", "docs", "src", "guarantees.md"), String)
+        # Isolate the caveat so existing tie/plan prose cannot satisfy the assertions.
+        section = last(split(page, "## Measurement noise floor"; limit = 2))
+        section = first(split(section, "\n## "; limit = 2))
+        @test occursin("re-measures every edge with Chairmarks", section) &&
+              occursin("not reproducible between runs", section)
+        @test occursin("within roughly 1%", section) &&
+              occursin("measurement noise", section)
+        @test occursin("`time_tol = 0.01`", section) && occursin(
+            "fewer bytes, then fewer allocations, then fewer steps, then lower edge ids",
+            section,
+        )
+        @test occursin("exactly at", section) &&
+              occursin("can still flip", section) &&
+              occursin("not a proof of stability", section)
+        @test occursin(
+            "_pareto_key(p::ParetoOption) = (p.time, p.bytes, p.allocs, p.path)",
+            section,
+        )
+        @test occursin("Commit the plan", section) &&
+              occursin("stability matters more than the last percent", section)
+
+        tune_doc = string(Base.Docs.doc(AlgoDAG.tune_dag!))
+        @test occursin("time_tol", tune_doc) &&
+              occursin("relative tolerance for near-ties", tune_doc)
+        @test occursin("winning edge path", string(Base.Docs.doc(TuneResult)))
     end
 
     @testset "graph" begin
@@ -233,7 +418,7 @@ using .StandInBenchmarkTools
         @test occursin(r"^  \*slow\s+8\.0e-6\s+80\.0%\s+7\s+240", rows[1])
         @test occursin(r"^  \*fast\s+1\.5e-6\s+15\.0%\s+2\s+16", rows[2])
         @test occursin(r"^   idle\s+5\.0e-7\s+5\.0%\s+1\s+8", rows[3])
-        @test occursin("Pareto frontier: 2 option(s); fastest is default", s)
+        @test occursin("Pareto frontier: 2 option(s); default = [:slow, :fast]", s)
     end
 
     @testset "zero-edge plan loads as identity" begin
@@ -803,7 +988,7 @@ using .StandInBenchmarkTools
             ParetoOption([:a], 1.0, 8, 0),
             ParetoOption([:b], 1.0, 8, 0),
         ]
-        @test [p.path[1] for p in AlgoDAG._prune(labels)] == [:a, :b, :c]
+        @test [p.path[1] for p in AlgoDAG._prune(labels, 0.0)] == [:a, :b, :c]
         @test [p.path[1] for p in AlgoDAG._cap_labels(labels, 2)] == [:a, :c]
     end
 
