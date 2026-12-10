@@ -17,7 +17,7 @@ function to_mermaid(dag::ChoiceDAG, res::TuneResult)::String
     println(io, "flowchart LR")
     println(io, "    %% ==> marks edges in the winning path")
     for n in dag.nodes
-        println(io, "    ", ids[n], "[\"", n, "\"]")
+        println(io, "    ", ids[n], "[\"", _mermaid_escape(String(n)), "\"]")
     end
     for id in sort!(collect(keys(dag.edges)); by = String)
         e = dag.edges[id]
@@ -32,6 +32,22 @@ function to_mermaid(dag::ChoiceDAG, res::TuneResult)::String
         end
     end
     return String(take!(io))
+end
+
+# Node labels are double-quoted Mermaid strings; encode characters that would end
+# the label or introduce markup so any NodeId renders as literal text.
+function _mermaid_escape(s::AbstractString)::String
+    return replace(
+        String(s),
+        "#" => "#35;",
+        "\\" => "#92;",
+        "\"" => "#quot;",
+        "<" => "#60;",
+        ">" => "#62;",
+        "\r\n" => "<br/>",
+        "\n" => "<br/>",
+        "\r" => "<br/>",
+    )
 end
 
 const _TIME_SCALES = (1e-9, 1e-6, 1e-3, 1.0)
