@@ -132,7 +132,7 @@ A rejected candidate is still useful: its measured time appears in the bottlenec
 
 The example prints a **generated** Markdown report per part instead of a hand-written table. `report_markdown(res, beginner; dag)` reads time/allocations/bytes from the tuner result and the beginner Chairmarks sample, lists the winning `EdgeId`s, and appends the same Mermaid `flowchart` from [section 3](@ref "3. The DAG that makes them comparable"). Humans and LLM agents therefore read identical data, and the "before → after" numbers are never edited by hand.
 
-For part 1 the report begins:
+One observed run of `julia --project=. examples/example_aoc/example_aoc.jl` produced this part 1 report; the winning edges are machine-specific and can differ between runs, so reproduce it rather than treating the excerpt as a promise:
 
 ````text
 # Beginner vs tuned report
@@ -150,6 +150,6 @@ Winning edges: `parse_manual`, `sort_inplace!`, `p1_loop`
 
 Part 2 follows the same shape with `p2_sorted_scan` as the last winning edge; both reports end with a `flowchart` whose thick arrows trace the chosen path. Timings are machine-specific.
 
-The winners parse bytes into preallocated `Int` vectors, sort those fresh vectors in place (`mutates=true`, whose measured cost now includes its deepcopy), and scan sorted data without building a histogram object. The Pareto frontier keeps lower-memory alternatives (using `sort_quick`) at roughly twice the time. Answers are verified against the beginner solution before the script prints them.
+In the run above, the winners parse bytes into preallocated `Int` vectors, sort those fresh vectors in place (`mutates=true`, whose measured cost now includes its deepcopy), and scan sorted data without building a histogram object; near-ties can instead select the built-in sorter or `p1_zip` on another machine. The Pareto frontier keeps lower-memory alternatives (using `sort_quick`) at roughly twice the time. Answers are verified against the beginner solution before the script prints them.
 
 Inputs live in each example's `data/` directory and generated plans in `plans/`; paths resolve from `@__DIR__`. Plan TOMLs are machine-specific and gitignored.

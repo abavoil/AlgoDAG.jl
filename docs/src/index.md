@@ -37,21 +37,21 @@ See the [Examples](example.md) overview for the three worked examples; the `day0
 - Verification on supplied inputs before any timing, with errors that name the offending edge.
 - A structured `TuneResult` plus a human-readable bottleneck table from `show`.
 - Saved plans reloaded into a concrete `CompiledPlan` that executes with zero dispatch; mutating edges pay one deepcopy.
-- Per-edge time and memory metrics with Pareto choices; the fastest path is the default.
+- Per-edge time and memory metrics with Pareto choices; the winning path (fastest, with near-ties resolved by `time_tol`) is the default.
 - A documented semantic-equivalence relation, so "same value" is a guarantee rather than an assumption.
 
 The equality contract is on [Guarantees](guarantees.md).
 
 ## Time vs memory
 
-Every edge records `.time`, `.allocs` and `.bytes` from Chairmarks. `tune_dag!` computes a Pareto frontier over `(time, bytes, allocs)` across all reachable paths and stores it in the plan TOML alongside the edge metrics. The default selection is the fastest path; `best_plan(res; criterion=:memory)` picks the lowest-byte option, `criterion=:allocations` the one with fewest allocations, and `criterion=:pareto` lists all options.
+Every edge records `.time`, `.allocs` and `.bytes` from Chairmarks. `tune_dag!` computes a Pareto frontier over `(time, bytes, allocs)` across all reachable paths and stores it in the plan TOML alongside the edge metrics. The default selection is the winning path, with near-ties resolved by `time_tol`; `best_plan(res; criterion=:memory)` picks the lowest-byte option, `criterion=:allocations` the one with fewest allocations, and `criterion=:pareto` lists all options.
 
-Exactly equal measured times are broken by bytes, then allocations, then EdgeId, in both the fastest path and the Pareto ordering. Time stays primary: near-equal times are not ties, so pin a plan if a jitter-prone choice must stay fixed.
+Exactly equal measured times are broken by bytes, then allocations, then EdgeId in the Pareto ordering; the default plan resolves near-ties by bytes, allocations, step count then ids within `time_tol`. `res.pareto` still reports exact-time order — pin a plan if a boundary-sensitive choice must stay fixed.
 
 ```julia
 res = tune_dag!(dag, :part1, lines)
 res.pareto              # non-dominated (path, time, bytes, allocs) options
-best_plan(res)          # fastest (default)
+best_plan(res)          # winning path (default)
 best_plan(res; criterion=:memory)
 best_plan(res; criterion=:allocations)
 ```
