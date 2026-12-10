@@ -10,6 +10,9 @@ end
 @inline _run_plan(funcs::Tuple, x) = _run_plan(Base.tail(funcs), first(funcs)(x))
 @inline (p::CompiledPlan)(x) = _run_plan(p.funcs, x)
 
+_barrier(fn::F) where {F} = x -> fn(deepcopy(x))
+_compiled_fn(e::ChoiceEdge) = e.mutates ? _barrier(e.fn) : e.fn
+
 """    compile_plan(dag, ids) -> CompiledPlan
 
 Build a zero-overhead plan from ordered edge ids.
@@ -23,9 +26,6 @@ plan = compile_plan(dag, [:inc])
 plan(1)  # 2
 ```
 """
-_barrier(fn::F) where {F} = x -> fn(deepcopy(x))
-_compiled_fn(e::ChoiceEdge) = e.mutates ? _barrier(e.fn) : e.fn
-
 function compile_plan(dag::ChoiceDAG, ids::AbstractVector{EdgeId})
     return CompiledPlan(Tuple(_compiled_fn(dag.edges[id]) for id in ids))
 end
