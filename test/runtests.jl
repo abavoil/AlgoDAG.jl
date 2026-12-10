@@ -1230,14 +1230,40 @@ using .StandInBenchmarkTools
         fmt_config = TOML.parsefile(joinpath(root, ".JuliaFormatter.toml"))
         @test !haskey(fmt_config, "ignore")
 
-        # CI resolves JuliaFormatter with the package's `2` compat; the scratch env
-        # matches that compat but refreshes at most once per day, printing the version.
+        # The scratch env pins JuliaFormatter 2.x itself and refreshes at most once
+        # per day, printing the version; CI now reaches it through `make fmt-check`.
         @test occursin("Pkg.add(\"JuliaFormatter\")", makefile)
         @test occursin("Pkg.update(\"JuliaFormatter\")", makefile)
         @test occursin("JuliaFormatter = \"2\"", makefile)
         @test occursin(".refresh-stamp", makefile)
         @test occursin("date +%F", makefile)
-        @test get(get(project, "compat", Dict()), "JuliaFormatter", "") == "2"
+        # The package env no longer carries the formatter at all.
+        @test !haskey(get(project, "compat", Dict()), "JuliaFormatter")
+    end
+
+    @testset "issue #63: CI calls the fmt gate and no test extra provides JuliaFormatter" begin
+        root = joinpath(@__DIR__, "..")
+
+        # CI's fast job delegates formatting to the gate that `make check` runs;
+        # it no longer resolves the formatter through the project environment.
+        ci = read(joinpath(root, ".github", "workflows", "CI.yml"), String)
+        fast = first(split(ci, "\n  matrix:"; limit = 2))
+        @test occursin("- run: make fmt-check", fast)
+        @test !occursin("Pkg.add(\"JuliaFormatter\")", fast)
+        @test !occursin("using JuliaFormatter", fast)
+
+        # `JuliaFormatter` must be gone from every project table: a compat entry
+        # without deps/weakdeps/extras would make the project itself invalid.
+        project = TOML.parsefile(joinpath(root, "Project.toml"))
+        @test !haskey(get(project, "compat", Dict()), "JuliaFormatter")
+        @test !haskey(get(project, "extras", Dict()), "JuliaFormatter")
+        @test !("JuliaFormatter" in get(get(project, "targets", Dict()), "test", String[]))
+
+        # Contributor guidance points at the gate, not at Pkg.add in the package env.
+        agents = read(joinpath(root, "AGENTS.md"), String)
+        @test !occursin("Test extras: Aqua, JET, JuliaFormatter.", agents)
+        @test !occursin("`JuliaFormatter` is a test extra", agents)
+        @test occursin("make fmt-check", agents)
     end
 
     Aqua.test_all(AlgoDAG)

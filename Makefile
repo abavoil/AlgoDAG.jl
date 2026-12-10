@@ -6,7 +6,7 @@ FMT_STAMP := $(FMT_ENV)/.refresh-stamp
 test:
 	julia --project=. -e 'using Pkg; Pkg.test()'
 
-# Cached scratch env for JuliaFormatter. Project.toml mirrors CI's compat ("2").
+# Cached scratch env for JuliaFormatter. Its own Project.toml pins compat "2".
 # Refresh (which re-resolves the latest 2.x) at most once per day; the gate prints
 # the resolved version on every run so any drift is visible. A refresh is a hard
 # failure if it cannot complete — never continue with an unknown version.
