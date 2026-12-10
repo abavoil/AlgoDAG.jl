@@ -55,6 +55,18 @@ using .StandInBenchmarkTools
         @test occursin("compile_plan", plan_doc)
         @test occursin("Build a zero-overhead plan", plan_doc)
         @test !occursin("Build a zero-overhead plan", barrier_doc)
+
+        tune_doc = string(Base.Docs.doc(AlgoDAG.tune_dag!))
+        for kw in Base.kwarg_decl(first(methods(tune_dag!)))
+            @test occursin(string(kw), tune_doc)
+        end
+        @test occursin("ArgumentError", tune_doc)
+
+        readme = read(joinpath(@__DIR__, "..", "README.md"), String)
+        @test any(
+            l -> occursin("Verifies that all alternatives", l) && occursin("test_input", l),
+            split(readme, '\n'),
+        )
     end
 
     @testset "graph" begin
