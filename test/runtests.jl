@@ -88,9 +88,14 @@ using .StandInBenchmarkTools
 
     @testset "measure_edge" begin
         m = measure_edge(identity, [1, 2, 3]; mutates = false, seconds = 0.01)
-        @test m.time >= 0
-        @test m.allocs >= 0
-        @test m.bytes >= 0
+        @test m.time > 0
+        @test m.allocs <= 1  # identity must not allocate
+        @test m.bytes <= 64
+
+        a = measure_edge(copy, [1, 2, 3]; mutates = false, seconds = 0.01)
+        @test a.time > 0
+        @test a.allocs > 0
+        @test 3 * sizeof(Int) <= a.bytes < 1_000_000
 
         # A mutating edge times its deepcopy and cannot quantise to zero.
         ts = [measure_edge(identity, 1; mutates = true, seconds = 0.01).time for _ = 1:10]
@@ -175,6 +180,33 @@ using .StandInBenchmarkTools
         @test_throws ArgumentError load_plan(dag, bad)
     end
 
+    @testset "TuneResult show prints a sorted bottleneck table" begin
+        shown = TuneResult(
+            [:slow, :fast],
+            1e-5,
+            Dict(:slow => 8e-6, :fast => 1.5e-6, :idle => 0.5e-6),
+            Dict(:slow => 7, :fast => 2, :idle => 1),
+            Dict(:slow => 240, :fast => 16, :idle => 8),
+            [
+                ParetoOption([:slow, :fast], 1e-5, 256, 9),
+                ParetoOption([:fast], 1.5e-6, 16, 2),
+            ],
+            :y,
+            nothing,
+        )
+        s = sprint(show, MIME("text/plain"), shown)
+        @test startswith(
+            s,
+            "TuneResult(target=y, path=[:slow, :fast], estimated_time=1.0e-5s)",
+        )
+        rows = [l for l in split(s, '\n') if occursin("%", l) && occursin("e-", l)]
+        @test length(rows) == 3
+        @test occursin(r"^  \*slow\s+8\.0e-6\s+80\.0%\s+7\s+240", rows[1])
+        @test occursin(r"^  \*fast\s+1\.5e-6\s+15\.0%\s+2\s+16", rows[2])
+        @test occursin(r"^   idle\s+5\.0e-7\s+5\.0%\s+1\s+8", rows[3])
+        @test occursin("Pareto frontier: 2 option(s); fastest is default", s)
+    end
+
     @testset "zero-edge plan loads as identity" begin
         dag = ChoiceDAG(:x)
         path = joinpath(mktempdir(), "identity.toml")
@@ -201,6 +233,11 @@ using .StandInBenchmarkTools
         @test semantic_equal(0.1 + 0.2, 0.3)
         @test semantic_equal(NaN, NaN)
         @test semantic_equal(missing, missing)
+        @test semantic_equal(Set([1, 2]), Set([1.0, 2.0]))  # isequal, not isapprox
+        @test !semantic_equal(Set([1, 2]), Set([1, 2, 3]))
+        @test !semantic_equal(Set([0.1 + 0.2]), Set([0.3]))  # no tolerance for sets
+        @test !semantic_equal(missing, 1)
+        @test !semantic_equal(1, missing)
         @test !semantic_equal(true, 1)
         @test !semantic_equal([1], (1,))
         @test !semantic_equal(1.0, 1.01)
@@ -664,23 +701,13 @@ using .StandInBenchmarkTools
     end
 
     @testset "best_plan :memory and default type warning" begin
-        sink = Ref{Any}()
-        acc = Ref(0)
-        alloc(x) = (sink[] = Vector{Int}(undef, 1000); x)
-        function lean(x)
-            s = 0
-            @inbounds for k = 1:100_000
-                s = (s * 48271 + 1) % typemax(Int32)
-            end
-            acc[] = s
-            x
-        end
         dag = ChoiceDAG(:x)
-        add_edge!(dag, :alloc, :x, :y, alloc)
-        add_edge!(dag, :lean, :x, :y, lean)
+        add_edge!(dag, :alloc, :x, :y, _FixedEdge(1e-6, 245_952, 9))
+        add_edge!(dag, :lean, :x, :y, _FixedEdge(5e-6, 144, 5))
         res = tune_dag!(dag, :y, 0; test_input = 0, seconds_per_edge = 0.001)
+        @test res.path == [:alloc]
         @test best_plan(res) == res.path
-        @test best_plan(res) in ([:alloc], [:lean])
+        @test best_plan(res) == [:alloc]
         @test best_plan(res; criterion = :memory) == [:lean]
         @test best_plan(res; criterion = :allocations) == [:lean]
         @test_throws ArgumentError best_plan(res; criterion = :bogus)
@@ -749,6 +776,12 @@ using .StandInBenchmarkTools
         @test label !== nothing
         lines = split(label[1], "<br/>")
         @test length(lines[1]) == length(lines[2])  # centred label lines
+
+        # An edge with no recorded timing renders as a bare, unlabelled arrow.
+        delete!(res.timings, :lean)
+        bare = to_mermaid(dag, res)
+        @test occursin(r"n1\s*(==>|-->) n2", bare)
+        @test count("<br/>", bare) == 2
     end
 
     @testset "generated beginner-vs-optimized report" begin
