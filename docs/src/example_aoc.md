@@ -1,6 +1,6 @@
 # Advent of Code
 
-> **User story:** As a competitive programmer or an LLM agent, I want a few candidate implementations per step, the machine to prove they agree on the sample, and the fastest verified combination to be saved — so that I can trust the answer and rerun it tomorrow without re-tuning. (See [Use cases on Home](index.md#use-cases).)
+> **User story:** As a competitive programmer or an LLM agent, I want a few candidate implementations per step, the machine to prove they agree on the sample, and the fastest verified combination to be saved — so that I can trust the answer and rerun it tomorrow without re-tuning. (See [Use cases on Home](@ref "Use cases").)
 
 One problem, followed from a beginner script to an LLM-assisted search. The runnable versions are [`examples/day00/day00.jl`](https://github.com/abavoil/AlgoDAG.jl/blob/main/examples/day00/day00.jl) (minimal workflow) and [`examples/example_aoc/example_aoc.jl`](https://github.com/abavoil/AlgoDAG.jl/blob/main/examples/example_aoc/example_aoc.jl) (the full search).
 
@@ -124,7 +124,7 @@ A rejected candidate is still useful: its measured time appears in the bottlenec
 
 ## 5. Final result
 
-The example prints a **generated** Markdown report per part instead of a hand-written table. `report_markdown(res, beginner; dag)` reads time/allocations/bytes from the tuner result and the beginner Chairmarks sample, lists the winning `EdgeId`s, and appends the same Mermaid `flowchart` from [section 3](#3-the-dag-that-makes-them-comparable). Humans and LLM agents therefore read identical data, and the "before → after" numbers are never edited by hand.
+The example prints a **generated** Markdown report per part instead of a hand-written table. `report_markdown(res, beginner; dag)` reads time/allocations/bytes from the tuner result and the beginner Chairmarks sample, lists the winning `EdgeId`s, and appends the same Mermaid `flowchart` from [section 3](@ref "3. The DAG that makes them comparable"). Humans and LLM agents therefore read identical data, and the "before → after" numbers are never edited by hand.
 
 For part 1 the report begins:
 

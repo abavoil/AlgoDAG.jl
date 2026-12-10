@@ -13,15 +13,21 @@ See the [Examples](example.md) overview for the three worked examples.
 
 ## Use cases
 
-### [Advent of Code with an LLM](example_aoc.md)
+### Advent of Code with an LLM
+
+[Advent of Code example](example_aoc.md)
 
 "As a competitive programmer or LLM agent, I want to write several candidate implementations per step, have the machine prove they agree on the sample, then pick and persist the fastest — so that I can trust the answer and reuse the winner tomorrow without re-tuning."
 
-### [Mixed-precision numerical pipeline](example_mixed_precision.md)
+### Mixed-precision numerical pipeline
+
+[Mixed precision example](example_mixed_precision.md)
 
 "As a numerical programmer, I want Float32 and Float64 kernels that agree within rounding to count as the same result, while warning me when the types differ — so that I can choose the best time/memory trade-off without silently changing dispatch."
 
-### [Self tuning of AlgoDAG.jl](example_self_tuning.md)
+### Self tuning of AlgoDAG.jl
+
+[Self-tuning example](example_self_tuning.md)
 
 "As a library maintainer, I want to re-tune my own hot helper on every release and bake the winner into the shipped code, so that I always run the fastest verified alternative."
 
