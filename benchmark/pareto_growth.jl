@@ -1,25 +1,61 @@
-# Bounded regression for issue #12: 20 layers, two alternatives each — one
-# fast/high-bytes, one slow/low-bytes. Uncapped the frontier doubles every layer
-# (2^20) and dominance pruning is O(n^2); with the default max_pareto=32 cap,
-# tune_dag! stays bounded. Run: julia --project=. benchmark/pareto_growth.jl
+# Bounded regression for issues #12 and #60: 20 layers, two alternatives each.
+# Even layers trade time for bytes, odd layers trade time for allocations, and
+# costs differ per layer. The uncapped frontier grows quadratically with depth
+# ((layers / 2 + 1)^2) instead of collapsing to `layers + 1`, so capping is real.
+# Run: julia --project=. benchmark/pareto_growth.jl
 using AlgoDAG
 
-layers = 20
-sink = Ref{Any}()
-acc = Ref(0)
-fast_edge(x) = (sink[] = Vector{Int}(undef, 1000); x)
-slow_edge(x) = (s = 0; @inbounds for k = 1:100_000
-    s = (s * 48271 + 1) % typemax(Int32)
-end; acc[] = s; x)
+# Fixed measurements keep the frontier deterministic (cf. _FixedEdge in the tests).
+struct _LayerEdge <: Function
+    time::Float64
+    bytes::Int
+    allocs::Int
+end
+(e::_LayerEdge)(x) = x
+AlgoDAG.measure_edge(e::_LayerEdge, x; mutates::Bool, seconds::Float64) =
+    (time = e.time, allocs = e.allocs, bytes = e.bytes)
 
-dag = ChoiceDAG(:n0)
-for i = 0:(layers-1)
-    AlgoDAG.add_edge!(dag, Symbol("fast", i), Symbol("n", i), Symbol("n", i+1), fast_edge)
-    AlgoDAG.add_edge!(dag, Symbol("slow", i), Symbol("n", i), Symbol("n", i+1), slow_edge)
+function growth_dag(layers::Int)
+    dag = ChoiceDAG(:n0)
+    for i = 0:(layers-1)
+        # Dyadic seconds keep cumulative times exact: growth reflects costs, not rounding.
+        fast_time = (i + 1) / 1024.0
+        slow_time = 2 * fast_time
+        base_bytes = 100 * (i + 1)
+        if iseven(i)
+            fast = _LayerEdge(fast_time, base_bytes + 64, 2)  # fast, more bytes
+            slow = _LayerEdge(slow_time, base_bytes, 2)
+        else
+            fast = _LayerEdge(fast_time, base_bytes, 10)  # fast, more allocations
+            slow = _LayerEdge(slow_time, base_bytes, 2)
+        end
+        AlgoDAG.add_edge!(dag, Symbol("fast", i), Symbol("n", i), Symbol("n", i+1), fast)
+        AlgoDAG.add_edge!(dag, Symbol("slow", i), Symbol("n", i), Symbol("n", i+1), slow)
+    end
+    return dag, Symbol("n", layers)
 end
 
-elapsed =
-    @elapsed res = AlgoDAG.tune_dag!(dag, Symbol("n", layers), 0; seconds_per_edge = 0.001)
-println(
-    "layers=$layers elapsed=$(round(elapsed; digits=3))s pareto=$(length(res.pareto)) cap=32",
-)
+# Importing the builder from tests must not re-run the whole benchmark.
+if abspath(PROGRAM_FILE) == abspath(@__FILE__)
+    layers = 20
+    cap = 4
+    dag, target = growth_dag(layers)
+
+    warnings = IOBuffer()
+    capped, elapsed = Base.CoreLogging.with_logger(
+        Base.CoreLogging.ConsoleLogger(warnings, Base.CoreLogging.Warn),
+    ) do
+        e = @elapsed r =
+            tune_dag!(dag, target, 0; max_pareto = cap, seconds_per_edge = 0.001)
+        (r, e)
+    end
+    warning = String(take!(warnings))
+    @assert occursin("capped", warning) "max_pareto cap never fired"
+    print(warning)
+    uncapped =
+        tune_dag!(dag, target, 0; max_pareto = typemax(Int), seconds_per_edge = 0.001)
+    println(
+        "layers=$layers elapsed=$(round(elapsed; digits=3))s capped=$(length(capped.pareto)) " *
+        "cap=$cap uncapped=$(length(uncapped.pareto))",
+    )
+end
