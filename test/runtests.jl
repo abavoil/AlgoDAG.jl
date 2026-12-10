@@ -262,6 +262,105 @@ using .StandInBenchmarkTools
         @test all(l -> !occursin("](", l), headings)
     end
 
+    @testset "docs candidate blocks parse and example edge counts are exact" begin
+        root = dirname(@__DIR__)
+        docsrc = joinpath(root, "docs", "src")
+        # Meta.parse alone defers "unexpected semicolon in tuple" until lowering.
+        function has_syntax_error(ex)
+            ex isa Expr || return false
+            ex.head === :error && return true
+            return any(has_syntax_error, ex.args)
+        end
+        fences = String[]
+        for f in readdir(docsrc; join = true)
+            endswith(f, ".md") || continue
+            text = read(f, String)
+            for m in eachmatch(r"```julia\n(.*?)```"s, text)
+                push!(fences, m.captures[1])
+                top = Meta.parseall(m.captures[1])
+                @test !any(e -> has_syntax_error(Meta.lower(Main, e)), top.args)  # fence in $(basename(f))
+            end
+        end
+        @test length(fences) >= 8  # guard against a vacuous pass
+
+        # The tally printed next to the Mermaid DAG must add up to the real DAG.
+        page = read(joinpath(docsrc, "example_aoc.md"), String)
+        tally =
+            only(filter(l -> occursin("17 edges:", l), collect(eachline(IOBuffer(page)))))
+        words = Dict("one" => 1, "two" => 2, "three" => 3, "four" => 4, "five" => 5)
+        counts =
+            [words[m.match] for m in eachmatch(r"\b(?:one|two|three|four|five)\b", tally)]
+        @test sum(counts) == 17
+        src = read(joinpath(root, "examples", "example_aoc", "example_aoc.jl"), String)
+        @test count(
+            l -> startswith(l, "add_edge!(dag,"),
+            collect(eachline(IOBuffer(src))),
+        ) == 17
+
+        # Every callable named in a candidate block must exist: defined right
+        # there, defined by the source script, or a Base name available in Main.
+        function defined_names(ex)
+            out = Set{Symbol}()
+            ex isa Expr || return out
+            sig = ex.head === :function || ex.head === :(=) ? ex.args[1] : nothing
+            if sig isa Expr && sig.head === :call && sig.args[1] isa Symbol
+                push!(out, sig.args[1])  # only function definitions, not loop variables
+            end
+            for a in ex.args
+                union!(out, defined_names(a))
+            end
+            return out
+        end
+        function called_names(ex)
+            out = Set{Symbol}()
+            ex isa Expr || return out
+            if ex.head === :call && ex.args[1] isa Symbol
+                name = ex.args[1]
+                s = String(name)  # skip broadcast operators such as :.-
+                if !isempty(s) && (isletter(first(s)) || first(s) == '_')
+                    push!(out, name)
+                end
+            end
+            for a in ex.args
+                union!(out, called_names(a))
+            end
+            return out
+        end
+        source_defs = defined_names(Meta.parseall(src))
+        @test :parse_split in source_defs
+        @test :hist_dict in source_defs
+        bodies = [m.captures[1] for m in eachmatch(r"```julia\n(.*?)```"s, page)]
+        @test length(bodies) == 5
+        for body in bodies
+            ex = Meta.parseall(body)
+            local_defs = defined_names(ex)
+            calls = called_names(ex)
+            @test !isempty(calls)
+            for name in local_defs
+                @test name in source_defs  # candidates must exist in the source DAG
+            end
+            for name in calls
+                @test name in local_defs || name in source_defs || isdefined(Main, name)
+            end
+        end
+
+        # day00's highlight must describe all nine of its edges.
+        readme = read(joinpath(root, "examples", "README.md"), String)
+        day00 = only(
+            filter(l -> occursin("| `day00/` |", l), collect(eachline(IOBuffer(readme)))),
+        )
+        dcounts = [
+            words[lowercase(m.match)] for
+            m in eachmatch(r"\b(?:one|two|three|four|five)\b"i, day00)
+        ]
+        @test sum(dcounts) == 9
+        dsrc = read(joinpath(root, "examples", "day00", "day00.jl"), String)
+        @test count(
+            l -> startswith(l, "add_edge!(dag,"),
+            collect(eachline(IOBuffer(dsrc))),
+        ) == 9
+    end
+
     @testset "release requires VERSION" begin
         repo = dirname(@__DIR__)
         function make_release(args...)
