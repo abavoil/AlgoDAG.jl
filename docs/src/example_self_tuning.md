@@ -1,6 +1,6 @@
 # Self tuning of AlgoDAG.jl
 
-> **User story:** As a library maintainer, I want to re-tune my own hot helper on every release and bake the winner into the shipped code, so that I always run the fastest verified alternative. (See [Use cases on Home](index.md#use-cases).)
+> **User story:** As a library maintainer, I want to re-tune my own hot helper on every release and bake the winner into the shipped code, so that I always run the fastest verified alternative. (See [Use cases on Home](@ref "Use cases").)
 
 The [`examples/self_tuning/self_tuning.jl`](https://github.com/abavoil/AlgoDAG.jl/blob/main/examples/self_tuning/self_tuning.jl) example is an application that tunes one of its own helpers: frequency counting of integer IDs in `1:K` (`K = 64`), with a downstream `score` consumer.
 

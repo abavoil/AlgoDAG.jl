@@ -13,8 +13,8 @@ res = AlgoDAG.tune_dag!(dag, :part2, lines; test_input = sample)
 println(AlgoDAG.to_mermaid(dag, res))
 ```
 
-The [Advent of Code page](example_aoc.md#3-the-dag-that-makes-them-comparable) shows the generated graph for its 17-edge DAG.
+The [Advent of Code page](@ref "3. The DAG that makes them comparable") shows the generated graph for its 17-edge DAG.
 
 Inputs live in each example's `data/` directory and generated plans in `plans/`; a `plans/` folder starts with a `.gitkeep`. Plan TOMLs are machine-specific and gitignored — each example tunes automatically when its plan is missing.
 
-For the layout conventions and the full folder tree, see [`examples/README.md`](https://github.com/abavoil/AlgoDAG.jl/blob/main/examples/README.md). The user stories are on [Home](index.md#use-cases); the equality contract is on [Guarantees](guarantees.md).
+For the layout conventions and the full folder tree, see [`examples/README.md`](https://github.com/abavoil/AlgoDAG.jl/blob/main/examples/README.md). The user stories are on [Home](@ref "Use cases"); the equality contract is on [Guarantees](guarantees.md).

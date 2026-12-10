@@ -1,6 +1,6 @@
 # Mixed precision
 
-> **User story:** As a numerical-programming user, I want Float32 and Float64 kernels that agree within rounding to be accepted as the same result while warning me when the types differ, so that I can choose the best time/memory trade-off without silently changing dispatch and allocations. (See [Use cases on Home](index.md#use-cases).)
+> **User story:** As a numerical-programming user, I want Float32 and Float64 kernels that agree within rounding to be accepted as the same result while warning me when the types differ, so that I can choose the best time/memory trade-off without silently changing dispatch and allocations. (See [Use cases on Home](@ref "Use cases").)
 
 The [`examples/mixed_precision/mixed_precision.jl`](https://github.com/abavoil/AlgoDAG.jl/blob/main/examples/mixed_precision/mixed_precision.jl) example scores deterministic `(x, y)` pairs with six kernels: `score_naive`, `score_pairwise` and `score_kahan` in both Float32 and Float64, reached through `cast32`/`cast64` edges.
 
