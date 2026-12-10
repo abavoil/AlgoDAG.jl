@@ -1209,7 +1209,10 @@ using .StandInBenchmarkTools
         @test isfile(gate)
         gate_src = isfile(gate) ? read(gate, String) : ""
         @test occursin("JuliaFormatter", gate_src)
-        @test occursin("ls-files", gate_src)
+        @test occursin("Cmd([\"git\", \"ls-files\", \"-z\"])", gate_src)
+        @test !occursin("\"*.jl\"", gate_src)  # no hand-written extension list
+        @test occursin("is_formattable_file", gate_src)
+        @test occursin("isfile(path) || continue", gate_src)  # unstaged deletion
         @test occursin("format(files; overwrite = FIX, ignore = String[])", gate_src)
         @test occursin("src/AlgoDAG.jl", gate_src)
         @test occursin("Base.pkgversion(JuliaFormatter)", gate_src)

@@ -1,10 +1,11 @@
 #!/usr/bin/env julia
 # Formatter gate for `make check` and `make fmt`.
 #
-# Scope is `git ls-files -z -- '*.jl'`: exactly the Julia files CI sees in a fresh
-# checkout. There is no filesystem walk, so scratch trees, ignored directories and
-# other worktrees can never be checked or rewritten. JuliaFormatter comes from the
-# cached scratch env tmp/fmt-env, never from the package env.
+# Scope = every tracked file for which JuliaFormatter.is_formattable_file is true:
+# the same set CI's `format(".")` reaches in a fresh checkout, including Julia
+# shebang scripts. There is no hand-written extension list and no filesystem walk,
+# so scratch trees and other worktrees cannot be checked or rewritten. JuliaFormatter
+# comes from the cached scratch env tmp/fmt-env, never from the package env.
 using JuliaFormatter
 
 println("JuliaFormatter version: ", Base.pkgversion(JuliaFormatter))
@@ -15,29 +16,42 @@ cd(ROOT)
 const FIX = "--fix" in ARGS
 const REQUIRED_FILE = "src/AlgoDAG.jl"
 
-function tracked_files()
+function tracked_formattable_files()
     out = IOBuffer()
-    cmd = Cmd(["git", "ls-files", "-z", "--", "*.jl"])
+    cmd = Cmd(["git", "ls-files", "-z"])
     if !success(pipeline(cmd; stdout = out, stderr = stderr))
         println(
             stderr,
-            "ERROR: `git ls-files -z -- '*.jl'` failed; refusing to skip the formatter check.",
+            "ERROR: `git ls-files -z` failed; refusing to skip the formatter check.",
         )
         exit(2)
     end
-    files = split(String(take!(out)), '\0'; keepempty = false)
-    if isempty(files) || !(REQUIRED_FILE in files)
+    files = String[]
+    for path in split(String(take!(out)), '\0'; keepempty = false)
+        # An unstaged deletion stays in the index but is absent from disk; skip it.
+        isfile(path) || continue
+        islink(path) && continue  # CI's `format(".")` skips symlinks too
+        formattable = try
+            JuliaFormatter.is_formattable_file(path)
+        catch
+            false
+        end
+        formattable && push!(files, path)
+    end
+    if isempty(files) ||
+       !(REQUIRED_FILE in files) ||
+       !JuliaFormatter.is_formattable_file(REQUIRED_FILE)
         println(
             stderr,
-            "ERROR: unexpected tracked Julia file set (expected $(REQUIRED_FILE)); refusing to skip the formatter check.",
+            "ERROR: unexpected tracked file set (expected $(REQUIRED_FILE) present and formattable); refusing to skip the formatter check.",
         )
         exit(2)
     end
     return files
 end
 
-files = tracked_files()
-# The empty ignore list stops a config pattern from silently dropping a tracked file.
+files = tracked_formattable_files()
+# Override any config `ignore` so a pattern can never silently drop a tracked file.
 ok = JuliaFormatter.format(files; overwrite = FIX, ignore = String[])
 if FIX
     exit(0)
