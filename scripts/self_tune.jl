@@ -137,7 +137,7 @@ println("=== AlgoDAG applied to AlgoDAG ===")
 show(stdout, MIME("text/plain"), res)
 println()
 println("Winning internal path: ", res.path)
-println("Fastest (default): ", AlgoDAG.best_plan(res))
+println("Default plan (near-ties resolved): ", AlgoDAG.best_plan(res))
 println("Lowest-memory option: ", AlgoDAG.best_plan(res; criterion = :memory))
 
 const SELF_PLAN = load_plan(meta, plan_path)

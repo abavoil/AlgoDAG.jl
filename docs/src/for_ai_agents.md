@@ -23,7 +23,7 @@ AlgoDAG.add_edge!(dag, :answer,      :ints,  :result, answer)
 res = tune_dag!(dag, :result, real;
             plan_path = joinpath(@__DIR__, "plans", "answer.toml"),
             test_input = test, expected_test = 6)
-AlgoDAG.best_plan(res)   # winning edge ids, fastest path
+AlgoDAG.best_plan(res)   # winning edge ids (near-ties resolved by `time_tol`)
 
 # 4. Load once into a const; execute with zero overhead
 const PLAN = AlgoDAG.load_plan(dag, joinpath(@__DIR__, "plans", "answer.toml"))
@@ -116,7 +116,7 @@ report_markdown(res, beginner; dag)::String
 
 ## Reading results
 
-- `res.path`: fastest EdgeIds in order; `res.estimated_time`: summed edge time.
+- `res.path`: winning EdgeIds in order; `res.estimated_time`: summed edge time.
 - Plain-text `show`: edges sorted by share of total time (top = bottleneck),
   with allocations and bytes per edge.
 - Saved TOML: `[edge_timings]`, `[edge_allocations]`, `[edge_bytes]` keyed by

@@ -13,7 +13,7 @@ end
 
 Structured result of [`tune_dag!`](@ref). Fields:
 
-- `path::Vector{EdgeId}` — the fastest edge path.
+- `path::Vector{EdgeId}` — the winning edge path: fastest total, with near-ties resolved by `time_tol`.
 - `estimated_time::Float64` — summed edge time, in seconds.
 - `timings::Dict{EdgeId,Float64}` — measured time per edge, in seconds.
 - `allocations::Dict{EdgeId,Int}` — allocation count per edge.
@@ -71,7 +71,8 @@ function Base.show(io::IO, ::MIME"text/plain", res::TuneResult)
             io,
             "  Pareto frontier: ",
             length(res.pareto),
-            " option(s); fastest is default",
+            " option(s); default = ",
+            res.path,
         )
     end
     return nothing
@@ -108,21 +109,31 @@ end
 # Exact ties break by time, bytes, allocations, then path.
 _pareto_key(p::ParetoOption) = (p.time, p.bytes, p.allocs, p.path)
 
-function _prune(labels::Vector{ParetoOption})
+# Near-ties resolve on reproducible metadata; `T` is the exact fastest total.
+function _select_winner(options::Vector{ParetoOption}, T::Float64, time_tol::Float64)
+    candidates = filter(p -> p.time <= T * (1 + time_tol), options)
+    isempty(candidates) && return nothing
+    return argmin(p -> (p.bytes, p.allocs, length(p.path), p.path), candidates)
+end
+
+# Tolerant dominance: b beats a only when its time is outside a's tolerance
+# band and it is no worse on memory. The time relation is multiplicative and
+# strictly transitive — b(1+t) < a and c(1+t) < b imply c(1+t)^2 < a, hence
+# c(1+t) < a for t > 0 — and bytes/allocations are transitive as well, so this
+# is a strict partial order and pruning does not depend on arrival order.
+function _dominates(b::ParetoOption, a::ParetoOption, time_tol::Float64)
+    (b.bytes <= a.bytes && b.allocs <= a.allocs) || return false
+    if time_tol == 0
+        b.time <= a.time || return false
+        return b.time < a.time || b.bytes < a.bytes || b.allocs < a.allocs
+    end
+    return b.time * (1 + time_tol) < a.time
+end
+
+function _prune(labels::Vector{ParetoOption}, time_tol::Float64)
     kept = ParetoOption[]
     for a in sort(labels; by = _pareto_key)
-        dominated = false
-        for b in labels
-            b === a && continue
-            if b.time <= a.time &&
-               b.bytes <= a.bytes &&
-               b.allocs <= a.allocs &&
-               (b.time < a.time || b.bytes < a.bytes || b.allocs < a.allocs)
-                dominated = true
-                break
-            end
-        end
-        dominated || push!(kept, a)
+        any(b -> b !== a && _dominates(b, a, time_tol), labels) || push!(kept, a)
     end
     return kept
 end
@@ -177,7 +188,7 @@ function _save_plan(res::TuneResult, dag::ChoiceDAG, target::NodeId, path::Strin
     return nothing
 end
 
-"""    tune_dag!(dag, target, real_input; plan_path=nothing, test_input=nothing, expected_test=nothing, seconds_per_edge=0.05, verify_all_edges=true, equivalent=semantic_equal, rtol=1e-8, atol=1e-10, type_warning=:warn, max_pareto=32) -> TuneResult
+"""    tune_dag!(dag, target, real_input; plan_path=nothing, test_input=nothing, expected_test=nothing, seconds_per_edge=0.05, verify_all_edges=true, equivalent=semantic_equal, rtol=1e-8, atol=1e-10, type_warning=:warn, max_pareto=32, time_tol=0.01) -> TuneResult
 
 Verify alternatives on `test_input`, benchmark every relevant edge, solve the fastest path, compute the time/bytes/allocations Pareto frontier, and optionally save a TOML plan.
 
@@ -188,6 +199,7 @@ Keywords:
 - `seconds_per_edge`: Chairmarks time budget per edge in seconds (default `0.05`).
 - `verify_all_edges`: run the verification pass (default `true`); `false` compares no alternatives even when `test_input` is supplied.
 - `equivalent`: two-argument relation replacing [`semantic_equal`](@ref); `rtol`/`atol` apply only to `semantic_equal`.
+- `time_tol`: relative tolerance for near-ties (default `0.01`); totals within `T * (1 + time_tol)` of the fastest are resolved by bytes, allocations, step count, then edge ids.
 
 `max_pareto` bounds the frontier kept at each node (default 32). When a node exceeds it, `tune_dag!` warns once and keeps a spread of up to `max_pareto` options — including the lowest-byte and lowest-allocation options — and evenly spaced options in between. An uncapped DAG with `n` independent trade-offs grows as 2^n; the cap keeps tuning bounded. Pass `typemax(Int)` to disable it.
 
@@ -195,7 +207,7 @@ Verification uses [`semantic_equal`](@ref) by default: equal values of different
 
 # Throws
 
-`ArgumentError` if the DAG contains a cycle, if `target` is missing or unreachable from `start`, or if no timed path reaches it; if `type_warning` is not `:warn`, `:error` or `:none`, or `max_pareto < 1`; if `expected_test` is passed without `test_input`; or if verification fails — an alternative disagrees on `test_input`, the target differs from `expected_test`, or representation drift is configured as `type_warning = :error`.
+`ArgumentError` if the DAG contains a cycle, if `target` is missing or unreachable from `start`, or if no timed path reaches it; if `type_warning` is not `:warn`, `:error` or `:none`, `max_pareto < 1`, or `time_tol < 0`; if `expected_test` is passed without `test_input`; or if verification fails — an alternative disagrees on `test_input`, the target differs from `expected_test`, or representation drift is configured as `type_warning = :error`.
 
 ```julia
 dag = ChoiceDAG(:lines)
@@ -218,7 +230,9 @@ function tune_dag!(
     atol::Real = 1e-10,
     type_warning::Symbol = :warn,
     max_pareto::Int = 32,
+    time_tol::Float64 = 0.01,
 )
+    time_tol >= 0 || throw(ArgumentError("time_tol must be >= 0, got $time_tol"))
     type_warning in (:warn, :error, :none) || throw(
         ArgumentError("type_warning must be :warn, :error or :none, got $type_warning"),
     )
@@ -345,7 +359,7 @@ function tune_dag!(
     for u in topo
         # Every predecessor of u is processed already, so its labels are complete:
         # prune/cap once here rather than re-pruning every node at every step.
-        options = _prune(labels[u])
+        options = _prune(labels[u], time_tol)
         if length(options) > max_pareto
             dropped = length(options) - max_pareto
             options = _cap_labels(options, max_pareto)
@@ -384,9 +398,19 @@ function tune_dag!(
         ),
     )
 
+    # A near-tie is measurement noise, so let reproducible metadata decide.
+    # time_tol = 0 keeps the exact DP path and time untouched.
+    chosen_path, chosen_time = path, dist[target]
+    if time_tol > 0
+        winner = _select_winner(pareto, dist[target], time_tol)
+        if winner !== nothing
+            chosen_path, chosen_time = winner.path, winner.time
+        end
+    end
+
     res = TuneResult(
-        path,
-        dist[target],
+        chosen_path,
+        chosen_time,
         edge_times,
         edge_allocs,
         edge_bytes,

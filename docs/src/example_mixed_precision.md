@@ -12,7 +12,7 @@ The [`examples/mixed_precision/mixed_precision.jl`](https://github.com/abavoil/A
 ## Time vs memory
 
 - Every edge records `.time`, `.allocs` and `.bytes` from Chairmarks. The tuner prints a bottleneck table (seconds, % of total, allocations, bytes), the winning path and the Pareto frontier as `(path, seconds, bytes)`; each Pareto option also carries `.allocs`, which the bottleneck table shows.
-- `best_plan(res; criterion = :memory)` picks the lowest-byte option, `criterion = :allocations` the one with fewest allocations; the fastest path is the default.
+- `best_plan(res; criterion = :memory)` picks the lowest-byte option, `criterion = :allocations` the one with fewest allocations; the winning path (fastest, with near-ties resolved by `time_tol`) is the default.
 - The winning plan is saved to `examples/mixed_precision/plans/mixed_precision.toml`, reloaded with `load_plan` and checked against the same reference.
 
 ## Run it from the repository root
