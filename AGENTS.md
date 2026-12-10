@@ -23,7 +23,7 @@ GitHub Issues and their native statuses remain the source of truth; `ROADMAP.md`
 
 - **State-aware nodes**: a node is `(value, representation)`. Keep `:pairs` (unsorted) and `:sorted` separate — collapsing them breaks DP optimal substructure.
 - **Layout**: `src/AlgoDAG.jl` (exports), `src/graph.jl`, `src/equivalence.jl`, `src/tune.jl`, `src/compile.jl`, `test/runtests.jl`, `examples/<name>/` (one folder per example, with its own `data/` and `plans/`), `scripts/plans/`. See `examples/README.md`.
-- **Deps**: Chairmarks, Graphs, Preferences (unused), TOML + Test (stdlib). Manage with `Pkg`; never hand-edit manifests. `Manifest.toml` is gitignored — `Pkg` resolves per Julia version. Test extras: Aqua, JET, JuliaFormatter.
+- **Deps**: Chairmarks, Graphs, Preferences (unused), TOML + Test (stdlib). Manage with `Pkg`; never hand-edit manifests. `Manifest.toml` is gitignored — `Pkg` resolves per Julia version. Test extras: Aqua, JET.
 
 ## Hard boundaries
 
@@ -38,5 +38,5 @@ GitHub Issues and their native statuses remain the source of truth; `ROADMAP.md`
 
 - A user `startup.jl` loading BenchmarkTools/Graphs makes `add_edge!` ambiguous in scripts — qualify as `AlgoDAG.add_edge!`. Use `tune_dag!` unqualified; legacy `AlgoDAG.tune!` is a deprecated alias.
 - Julia 1.13 uses `[sources]` for path deps, not a `{path=...}` table in `[deps]`.
-- `JuliaFormatter` is a test extra; activate a temp env or `Pkg.add("JuliaFormatter")` before formatting.
+- Formatting runs through `make fmt` / `make fmt-check` (a gitignored scratch env), never through a test extra.
 - Registry prior art is in `DEPS_NOTES.md` (`LinearSolveAutotune`, `IsApprox`, `StructEquality`); check it before adding overlapping features.
