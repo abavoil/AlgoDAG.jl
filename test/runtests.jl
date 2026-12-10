@@ -231,6 +231,19 @@ using .StandInBenchmarkTools
         @test instantiate !== nothing && render !== nothing && instantiate < render
     end
 
+    @testset "docs cross-page anchors resolve" begin
+        docsrc = joinpath(dirname(@__DIR__), "docs", "src")
+        for f in readdir(docsrc; join = true)
+            endswith(f, ".md") || continue
+            text = read(f, String)
+            @test !occursin("#use-cases", text)
+            @test !occursin("#3-the-dag-", text)
+        end
+        index = read(joinpath(docsrc, "index.md"), String)
+        headings = filter(startswith("#"), collect(eachline(IOBuffer(index))))
+        @test all(l -> !occursin("](", l), headings)
+    end
+
     @testset "release requires VERSION" begin
         repo = dirname(@__DIR__)
         function make_release(args...)
