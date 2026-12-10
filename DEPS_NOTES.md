@@ -11,15 +11,17 @@ patterns (`@benchmark`, `setup=`, `samples=`) into this codebase.
 - `Chairmarks.@b expr` returns a `Chairmarks.Sample`.
 - Relevant fields: `.time` (seconds — the minimum observed time), `.allocs`,
   `.bytes`, `.evals`.
-- Pipeline syntax uses a setup expression with `_` as its result:
+- For `mutates=true`, put the copy inside the measured expression and let `@b`
+  pick the evals budget:
 
   ```julia
-  s = @b deepcopy(x) fn(_) evals=1 seconds=budget
+  s = @b fn(deepcopy(x)) seconds=budget
   ```
 
-  Here `deepcopy(x)` is the per-evaluation setup, `_` is that value, and
-  `fn(_)` is what gets timed. Use this for `mutates=true` edges so every
-  evaluation starts from a fresh copy instead of already-processed data.
+  The first `@b` expression is untimed setup, so `deepcopy(x)` there would leave
+  the copy out of `.time`, `.allocs` and `.bytes`. This form gives every
+  evaluation a fresh copy and times it; adaptive evals keep fast edges from
+  quantising to a zero-length sample.
 - `@b` evaluates in the **calling local scope**. Calling it at global scope, or
   over an abstract `Function` field, adds global-scope/dynamic-dispatch cost to
   the very number being measured. Always time through a type-parameterized

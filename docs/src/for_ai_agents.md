@@ -111,7 +111,7 @@ report_markdown(res, beginner; dag)::String
 
 1. Name nodes by (value, representation), e.g. `:vecs` vs `:sorted_vecs`;
    collapsing representations destroys DP optimal substructure.
-2. Pass `mutates=true` for in-place functions; deep-copied and timed evals=1.
+2. Pass `mutates=true` for in-place functions; `measure_edge` puts the `deepcopy` inside the measured expression and uses adaptive evals.
 3. Avoid `mutates=true` on sub-30 microsecond steps when a pure version exists.
 
 ## Reading results
