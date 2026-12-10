@@ -1,3 +1,10 @@
+"""
+    AlgoDAG
+
+Turn a DAG of alternative implementations into a verified, benchmarked, zero-overhead execution plan.
+
+Main entry points: `ChoiceDAG`/`add_edge!` build the graph, `tune_dag!` verifies and benchmarks it, `best_plan` selects a path, and `compile_plan`/`load_plan` produce an executable plan. Worked examples live under `examples/` and in the [documentation](https://abavoil.github.io/AlgoDAG.jl/).
+"""
 module AlgoDAG
 
 using Chairmarks

@@ -15,7 +15,7 @@ Pick or open a small issue using the **Agent-ready task** template. It must stat
 
 1. One issue → one short-lived branch (`agent/issue-N-short-name`) → one **Draft PR** whose body says `Closes #N`.
 2. Commit the test or acceptance check first, then the implementation.
-3. Run `make check` locally. CI runs cheap checks on every draft push; heavy matrix jobs and docs run only after the PR is marked ready.
+3. Run `make check` locally. CI runs cheap checks on every draft push and heavy matrix jobs after the PR is marked ready; the docs site deploys on merge to `main`.
 4. An automated reviewer triages the draft first. Fix its findings before asking for human review.
 5. Mark the PR ready for review. A human reviews and merges with squash. Agents never approve or merge their own PRs.
 

@@ -1,8 +1,9 @@
 """    to_mermaid(dag, res) -> String
 
-Render a tuned DAG as a Mermaid `flowchart LR`. Each edge is labelled with its
-measured time and its bytes plus allocation count; thick arrows (`==>`) mark
-the winning path in `res.path`.
+Render a tuned DAG as a Mermaid `flowchart LR`. Each edge with a recorded
+timing is labelled with its measured time and its bytes plus allocation count;
+edges without a timing are drawn unlabelled. Thick arrows (`==>`) mark the
+winning path in `res.path`.
 
 ```julia
 s = to_mermaid(dag, res)

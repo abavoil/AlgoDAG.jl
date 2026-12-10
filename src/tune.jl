@@ -11,7 +11,18 @@ end
 
 """    TuneResult
 
-Structured result of [`tune_dag!`](@ref). Fields: `path`, `estimated_time`, `timings`, `allocations`, `bytes`, `pareto`, `target`, `plan_path`. `show` prints a sorted bottleneck table; scripts can read the fields or the saved TOML.
+Structured result of [`tune_dag!`](@ref). Fields:
+
+- `path::Vector{EdgeId}` — the fastest edge path.
+- `estimated_time::Float64` — summed edge time, in seconds.
+- `timings::Dict{EdgeId,Float64}` — measured time per edge, in seconds.
+- `allocations::Dict{EdgeId,Int}` — allocation count per edge.
+- `bytes::Dict{EdgeId,Int}` — bytes allocated per edge.
+- `pareto::Vector{ParetoOption}` — non-dominated paths.
+- `target::NodeId` — the node that was tuned to.
+- `plan_path::Union{Nothing,String}` — the `plan_path` keyword passed to `tune_dag!`, or `nothing` when no plan was saved.
+
+`show` prints a sorted bottleneck table; scripts can read the fields or the saved TOML.
 """
 struct TuneResult
     path::Vector{EdgeId}
@@ -380,6 +391,8 @@ end
 """    best_plan(result::TuneResult; criterion=:time)
 
 Select edges from a tuned result. `:time` (default) returns the fastest path, `:memory` the lowest-byte Pareto option, `:allocations` the lowest-allocation Pareto option, and `:pareto` all Pareto paths.
+
+`:time`, `:memory` and `:allocations` return a `Vector{EdgeId}`; `:pareto` returns a `Vector{Vector{EdgeId}}`. The memory and allocation criteria fall back to `res.path` when no Pareto options were recorded. An unrecognised criterion throws `ArgumentError`.
 
 ```julia
 res = tune_dag!(dag, :part1, lines)
