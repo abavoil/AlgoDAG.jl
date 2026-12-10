@@ -88,9 +88,14 @@ using .StandInBenchmarkTools
 
     @testset "measure_edge" begin
         m = measure_edge(identity, [1, 2, 3]; mutates = false, seconds = 0.01)
-        @test m.time >= 0
-        @test m.allocs >= 0
-        @test m.bytes >= 0
+        @test m.time > 0
+        @test m.allocs <= 1  # identity must not allocate
+        @test m.bytes <= 64
+
+        a = measure_edge(copy, [1, 2, 3]; mutates = false, seconds = 0.01)
+        @test a.time > 0
+        @test a.allocs > 0
+        @test 3 * sizeof(Int) <= a.bytes < 1_000_000
 
         # A mutating edge times its deepcopy and cannot quantise to zero.
         ts = [measure_edge(identity, 1; mutates = true, seconds = 0.01).time for _ = 1:10]
@@ -696,23 +701,13 @@ using .StandInBenchmarkTools
     end
 
     @testset "best_plan :memory and default type warning" begin
-        sink = Ref{Any}()
-        acc = Ref(0)
-        alloc(x) = (sink[] = Vector{Int}(undef, 1000); x)
-        function lean(x)
-            s = 0
-            @inbounds for k = 1:100_000
-                s = (s * 48271 + 1) % typemax(Int32)
-            end
-            acc[] = s
-            x
-        end
         dag = ChoiceDAG(:x)
-        add_edge!(dag, :alloc, :x, :y, alloc)
-        add_edge!(dag, :lean, :x, :y, lean)
+        add_edge!(dag, :alloc, :x, :y, _FixedEdge(1e-6, 245_952, 9))
+        add_edge!(dag, :lean, :x, :y, _FixedEdge(5e-6, 144, 5))
         res = tune_dag!(dag, :y, 0; test_input = 0, seconds_per_edge = 0.001)
+        @test res.path == [:alloc]
         @test best_plan(res) == res.path
-        @test best_plan(res) in ([:alloc], [:lean])
+        @test best_plan(res) == [:alloc]
         @test best_plan(res; criterion = :memory) == [:lean]
         @test best_plan(res; criterion = :allocations) == [:lean]
         @test_throws ArgumentError best_plan(res; criterion = :bogus)
