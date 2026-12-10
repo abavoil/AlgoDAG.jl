@@ -1203,13 +1203,16 @@ using .StandInBenchmarkTools
         @test "fmt-check" in split(check_line === nothing ? "" : check_line[1])
         @test occursin("fmt-check:", makefile)
 
-        # The gate checks the whole repo in read-only mode, exactly like CI, and its
+        # The gate checks exactly the tracked Julia files CI sees, read-only, and its
         # failure output must name files and give the fix command.
         gate = joinpath(root, "scripts", "check_format.jl")
         @test isfile(gate)
         gate_src = isfile(gate) ? read(gate, String) : ""
         @test occursin("JuliaFormatter", gate_src)
-        @test occursin("format(\".\"; overwrite = false)", gate_src)
+        @test occursin("ls-files", gate_src)
+        @test occursin("format(files; overwrite = FIX, ignore = String[])", gate_src)
+        @test occursin("src/AlgoDAG.jl", gate_src)
+        @test occursin("Base.pkgversion(JuliaFormatter)", gate_src)
         @test occursin("make fmt", gate_src)
         @test occursin("not formatted", gate_src)
 
@@ -1220,17 +1223,17 @@ using .StandInBenchmarkTools
         project = TOML.parsefile(joinpath(root, "Project.toml"))
         @test !("JuliaFormatter" in keys(get(project, "deps", Dict())))
 
-        # JuliaFormatter does not read .gitignore, so scratch trees and other
-        # worktrees must be excluded explicitly from both targets.
+        # Scope comes from git, never from glob patterns (which are not root-anchored).
         fmt_config = TOML.parsefile(joinpath(root, ".JuliaFormatter.toml"))
-        @test "/tmp/**" in fmt_config["ignore"]
-        @test "/.worktrees/**" in fmt_config["ignore"]
+        @test !haskey(fmt_config, "ignore")
 
-        # CI re-resolves JuliaFormatter with the package's `2` compat on every run;
-        # the scratch env must resolve the same way, never pin a stale version.
+        # CI resolves JuliaFormatter with the package's `2` compat; the scratch env
+        # matches that compat but refreshes at most once per day, printing the version.
         @test occursin("Pkg.add(\"JuliaFormatter\")", makefile)
         @test occursin("Pkg.update(\"JuliaFormatter\")", makefile)
         @test occursin("JuliaFormatter = \"2\"", makefile)
+        @test occursin(".refresh-stamp", makefile)
+        @test occursin("date +%F", makefile)
         @test get(get(project, "compat", Dict()), "JuliaFormatter", "") == "2"
     end
 

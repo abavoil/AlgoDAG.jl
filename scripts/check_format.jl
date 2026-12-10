@@ -1,53 +1,57 @@
 #!/usr/bin/env julia
-# Formatter gate for `make check`. Mirrors CI's `fast` job: `format("."; overwrite=false)`.
-# JuliaFormatter is loaded from the cached scratch env tmp/fmt-env, never from the
-# package env, so Project.toml and Manifest.toml stay untouched.
+# Formatter gate for `make check` and `make fmt`.
+#
+# Scope is `git ls-files -z -- '*.jl'`: exactly the Julia files CI sees in a fresh
+# checkout. There is no filesystem walk, so scratch trees, ignored directories and
+# other worktrees can never be checked or rewritten. JuliaFormatter comes from the
+# cached scratch env tmp/fmt-env, never from the package env.
 using JuliaFormatter
+
+println("JuliaFormatter version: ", Base.pkgversion(JuliaFormatter))
 
 const ROOT = normpath(joinpath(@__DIR__, ".."))
 cd(ROOT)
 
-const SHEBANG = r"^#!\s*/.*\bjulia[0-9.-]*\b"
+const FIX = "--fix" in ARGS
+const REQUIRED_FILE = "src/AlgoDAG.jl"
 
-# The same files CI's recursive `format(".")` reaches: Julia files plus Julia-shebang
-# scripts, skipping symlinks. (.JuliaFormatter.toml declares no `ignore` patterns.)
-function formattable_files(dir::AbstractString)
-    found = String[]
-    for entry in readdir(dir; join = true)
-        ispath(entry) || continue
-        islink(entry) && continue
-        if isfile(entry)
-            has_shebang = try
-                occursin(SHEBANG, readline(entry))
-            catch
-                false
-            end
-            if endswith(entry, ".jl") || has_shebang
-                push!(found, entry)
-            end
-        elseif isdir(entry)
-            append!(found, formattable_files(entry))
-        end
+function tracked_files()
+    out = IOBuffer()
+    cmd = Cmd(["git", "ls-files", "-z", "--", "*.jl"])
+    if !success(pipeline(cmd; stdout = out, stderr = stderr))
+        println(
+            stderr,
+            "ERROR: `git ls-files -z -- '*.jl'` failed; refusing to skip the formatter check.",
+        )
+        exit(2)
     end
-    return found
+    files = split(String(take!(out)), '\0'; keepempty = false)
+    if isempty(files) || !(REQUIRED_FILE in files)
+        println(
+            stderr,
+            "ERROR: unexpected tracked Julia file set (expected $(REQUIRED_FILE)); refusing to skip the formatter check.",
+        )
+        exit(2)
+    end
+    return files
 end
 
-if "--fix" in ARGS
-    JuliaFormatter.format("."; overwrite = true)
+files = tracked_files()
+# The empty ignore list stops a config pattern from silently dropping a tracked file.
+ok = JuliaFormatter.format(files; overwrite = FIX, ignore = String[])
+if FIX
     exit(0)
 end
+ok && exit(0)
 
-# Authoritative result: the exact call CI's Fast checks job makes.
-JuliaFormatter.format("."; overwrite = false) && exit(0)
-
-# Check mode failed: name the offending files so the message is actionable.
 changed = String[]
-for file in formattable_files(".")
-    JuliaFormatter.format(file; overwrite = false) || push!(changed, file)
+for file in files
+    JuliaFormatter.format(file; overwrite = false, ignore = String[]) ||
+        push!(changed, file)
 end
 println(stderr, "ERROR: JuliaFormatter check failed. These files are not formatted:")
 for file in changed
-    println(stderr, "  ", relpath(file, ROOT))
+    println(stderr, "  ", file)
 end
 isempty(changed) && println(stderr, "  (none identified; check the parse warnings above)")
 println(stderr, "Fix: run `make fmt`, then re-run `make check`.")

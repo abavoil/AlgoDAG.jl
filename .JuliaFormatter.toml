@@ -1,13 +1,5 @@
 style = "default"
 
-# JuliaFormatter does not read .gitignore. Keep local scratch trees and other
-# worktrees out of both `make fmt` and `make fmt-check`, matching CI's checkout,
-# which contains only tracked files.
-ignore = [
-    "/tmp/**",
-    "/.worktrees/**",
-    "/build/**",
-    "/deps/**",
-    "/docs/build/**",
-    "/docs/node_modules/**",
-]
+# Scope is handled by scripts/check_format.jl via `git ls-files`, not ignore
+# patterns: JuliaFormatter prefixes ignore patterns with `*`, so they are not
+# root-anchored and would silently skip tracked files in e.g. src/tmp/.
