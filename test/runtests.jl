@@ -285,20 +285,33 @@ using .StandInBenchmarkTools
 
         # The tally printed next to the Mermaid DAG must add up to the real DAG.
         page = read(joinpath(docsrc, "example_aoc.md"), String)
-        tally = only(filter(l -> occursin("17 edges:", l), collect(eachline(IOBuffer(page)))))
+        tally =
+            only(filter(l -> occursin("17 edges:", l), collect(eachline(IOBuffer(page)))))
         words = Dict("one" => 1, "two" => 2, "three" => 3, "four" => 4, "five" => 5)
-        counts = [words[m.match] for m in eachmatch(r"\b(?:one|two|three|four|five)\b", tally)]
+        counts =
+            [words[m.match] for m in eachmatch(r"\b(?:one|two|three|four|five)\b", tally)]
         @test sum(counts) == 17
         src = read(joinpath(root, "examples", "example_aoc", "example_aoc.jl"), String)
-        @test count(l -> startswith(l, "add_edge!(dag,"), collect(eachline(IOBuffer(src)))) == 17
+        @test count(
+            l -> startswith(l, "add_edge!(dag,"),
+            collect(eachline(IOBuffer(src))),
+        ) == 17
 
         # day00's highlight must describe all nine of its edges.
         readme = read(joinpath(root, "examples", "README.md"), String)
-        day00 = only(filter(l -> occursin("| `day00/` |", l), collect(eachline(IOBuffer(readme)))))
-        dcounts = [words[lowercase(m.match)] for m in eachmatch(r"\b(?:one|two|three|four|five)\b"i, day00)]
+        day00 = only(
+            filter(l -> occursin("| `day00/` |", l), collect(eachline(IOBuffer(readme)))),
+        )
+        dcounts = [
+            words[lowercase(m.match)] for
+            m in eachmatch(r"\b(?:one|two|three|four|five)\b"i, day00)
+        ]
         @test sum(dcounts) == 9
         dsrc = read(joinpath(root, "examples", "day00", "day00.jl"), String)
-        @test count(l -> startswith(l, "add_edge!(dag,"), collect(eachline(IOBuffer(dsrc)))) == 9
+        @test count(
+            l -> startswith(l, "add_edge!(dag,"),
+            collect(eachline(IOBuffer(dsrc))),
+        ) == 9
     end
 
     @testset "release requires VERSION" begin
