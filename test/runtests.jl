@@ -271,6 +271,26 @@ using .StandInBenchmarkTools
         @test occursin("winning edge path", string(Base.Docs.doc(TuneResult)))
     end
 
+    @testset "mathematics and references page is wired into the docs" begin
+        docsrc = joinpath(@__DIR__, "..", "docs", "src")
+        page = joinpath(docsrc, "mathematics.md")
+        @test isfile(page)
+        maker = read(joinpath(@__DIR__, "..", "docs", "make.jl"), String)
+        @test occursin("\"Mathematics and references\" => \"mathematics.md\"", maker)
+        @test occursin("\"Reference\" => [", maker)
+    end
+
+    @testset "mathematics and references page keeps its caveat and references" begin
+        page = joinpath(@__DIR__, "..", "docs", "src", "mathematics.md")
+        text = isfile(page) ? read(page, String) : ""
+        @test occursin("https://github.com/abavoil/AlgoDAG.jl/issues/87", text)
+        @test occursin("must not be implemented without an explicit request", text)
+        @test occursin("implemented opportunistically", text)
+        @test occursin("FFTW", text)
+        @test occursin("Neyman", text)
+        @test occursin("OCBA", text)
+    end
+
     @testset "graph" begin
         dag = ChoiceDAG(:lines)
         add_edge!(dag, :parse, :lines, :vecs, identity)
