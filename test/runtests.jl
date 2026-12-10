@@ -1219,6 +1219,19 @@ using .StandInBenchmarkTools
         @test occursin("/tmp/", ignored)
         project = TOML.parsefile(joinpath(root, "Project.toml"))
         @test !("JuliaFormatter" in keys(get(project, "deps", Dict())))
+
+        # JuliaFormatter does not read .gitignore, so scratch trees and other
+        # worktrees must be excluded explicitly from both targets.
+        fmt_config = TOML.parsefile(joinpath(root, ".JuliaFormatter.toml"))
+        @test "/tmp/**" in fmt_config["ignore"]
+        @test "/.worktrees/**" in fmt_config["ignore"]
+
+        # CI re-resolves JuliaFormatter with the package's `2` compat on every run;
+        # the scratch env must resolve the same way, never pin a stale version.
+        @test occursin("Pkg.add(\"JuliaFormatter\")", makefile)
+        @test occursin("Pkg.update(\"JuliaFormatter\")", makefile)
+        @test occursin("JuliaFormatter = \"2\"", makefile)
+        @test get(get(project, "compat", Dict()), "JuliaFormatter", "") == "2"
     end
 
     Aqua.test_all(AlgoDAG)

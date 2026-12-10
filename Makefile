@@ -5,12 +5,14 @@ FMT_ENV := tmp/fmt-env
 test:
 	julia --project=. -e 'using Pkg; Pkg.test()'
 
-# Cached scratch env for JuliaFormatter: warm runs reuse tmp/fmt-env/Manifest.toml
-# instead of re-resolving the tree. It is gitignored and never a package dependency.
+# Cached scratch env for JuliaFormatter. Project.toml mirrors CI's compat ("2");
+# add + update re-resolves the latest 2.x on every run (Pkg.add alone is a no-op
+# when the Manifest is already consistent), so local and CI cannot drift apart.
+# Downloaded packages stay cached in tmp/fmt-env, so warm runs stay cheap.
 fmt-env:
 	@mkdir -p $(FMT_ENV)
-	@test -f $(FMT_ENV)/Project.toml || printf 'name = "AlgoDAGFmtEnv"\nuuid = "00000000-0000-0000-0000-000000000077"\nversion = "0.1.0"\n\n[deps]\nJuliaFormatter = "98e50ef6-434e-11e9-1051-2b60c6c9e899"\n' > $(FMT_ENV)/Project.toml
-	julia --project=$(FMT_ENV) -e 'using Pkg; Pkg.instantiate()' || { echo "ERROR: could not prepare $(FMT_ENV) with JuliaFormatter; refusing to skip the formatter gate" >&2; exit 1; }
+	@printf 'name = "AlgoDAGFmtEnv"\nuuid = "00000000-0000-0000-0000-000000000077"\nversion = "0.1.0"\n\n[deps]\nJuliaFormatter = "98e50ef6-434e-11e9-1051-2b60c6c9e899"\n\n[compat]\nJuliaFormatter = "2"\n' > $(FMT_ENV)/Project.toml
+	julia --project=$(FMT_ENV) -e 'using Pkg; Pkg.add("JuliaFormatter"); Pkg.update("JuliaFormatter")' || { echo "ERROR: could not prepare $(FMT_ENV) with JuliaFormatter; refusing to skip the formatter gate" >&2; exit 1; }
 
 fmt: fmt-env
 	julia --project=$(FMT_ENV) scripts/check_format.jl --fix
