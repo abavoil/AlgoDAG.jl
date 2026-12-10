@@ -27,12 +27,5 @@ makedocs(;
     ],
 )
 
-if haskey(ENV, "DOCUMENTER_KEY")
-    DocumenterVitepress.deploydocs(;
-        repo = "github.com/abavoil/AlgoDAG.jl",
-        target = joinpath(@__DIR__, "build"),
-        branch = "gh-pages",
-        devbranch = "main",
-        push_preview = true,
-    )
-end
+# Docs are deployed by .github/workflows/Docs.yml on merge to main, which runs
+# makedocs and publishes docs/build/1 with peaceiris/actions-gh-pages.

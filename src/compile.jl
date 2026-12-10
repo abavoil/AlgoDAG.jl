@@ -62,10 +62,14 @@ end
 
 Load a TOML plan, validate its saved start against `dag.start` and that its edges chain to the saved target, and return an executable plan.
 
+The plan below is generated and gitignored, so run `make day00` before loading it.
+
 ```julia
 const PLAN = load_plan(dag, "examples/day00/plans/day00_part1.toml")
 PLAN(lines)
 ```
+
+Throws `ArgumentError` when a required field is missing or has the wrong type (including non-string `edges`), when the saved `start` differs from `dag.start`, when an edge id is unknown or the ids do not chain from `start`, or when the chain ends somewhere other than the declared `target`.
 """
 function load_plan(dag::ChoiceDAG, plan_path::AbstractString)
     data = TOML.parsefile(plan_path)

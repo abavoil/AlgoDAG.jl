@@ -13,7 +13,7 @@ Before any edge is benchmarked, `tune_dag!` checks every alternative that reache
 
 When two alternatives are semantically equal but have different concrete types, that is a warning, not an error: the value is correct, but downstream dispatch and allocations may change. `type_warning = :warn` (default) names the edge and both types; `:error` makes it fatal; `:none` silences it. This keeps the zero-overhead goal visible without blocking legitimate mixed-precision work.
 
-A stricter mode is planned: nodes will be able to declare an expected representation type, and edges will have to produce that type (or convert explicitly). See `ROADMAP.md`.
+A stricter mode is deferred and not yet implemented: nodes will be able to declare an expected representation type, and edges will have to produce that type (or convert explicitly).
 
 ## Other guarantees
 
@@ -23,7 +23,7 @@ A stricter mode is planned: nodes will be able to declare an expected representa
 4. `mutates=true` edges are verified and benchmarked on fresh copies, and compiled plans deepcopy the input before each mutating edge, so execution matches tuning and input data is not corrupted. Execution has zero dispatch; mutating edges pay one deepcopy.
 5. Input determinism is the caller's responsibility: `tune_dag!` never seeds or advances the global RNG.
 6. Diagnostics are strictly opt-in. `scripts/diagnose.jl` is a standalone CLI that loads JET in a throwaway environment; it adds no runtime dependency and never changes `tune_dag!` or compiled-plan behaviour.
-7. Exactly tied measured times are resolved by bytes, then allocations, then EdgeId, in the shortest-path DP and in Pareto ordering. Only exact equality is a tie: near-equal times still favour the faster edge, and a saved plan is the way to pin that choice.
+7. Exactly tied measured times are resolved by bytes, then allocations, then edge id (or path, in the Pareto list), in the shortest-path DP and in Pareto ordering. That ordering key only sorts options; it never discards one. When two options tie on all three metrics, both survive as distinct choices. Only exact equality is a tie: near-equal times still favour the faster edge, and a saved plan is the way to pin that choice.
 
 ## What is not guaranteed
 
