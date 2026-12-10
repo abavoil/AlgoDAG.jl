@@ -394,6 +394,54 @@ using .StandInBenchmarkTools
         @test_throws ArgumentError load_plan(d2, path)
     end
 
+    @testset "compile_plan and load_plan reject malformed input" begin
+        d = ChoiceDAG(:a)
+        add_edge!(d, :ab, :a, :b, identity)
+        add_edge!(d, :bc, :b, :c, identity)
+
+        # A reversed id list is not a chain: :ab's src does not follow :bc's dst.
+        rev_err = try
+            compile_plan(d, [:bc, :ab])
+            nothing
+        catch e
+            e
+        end
+        @test rev_err isa ArgumentError
+        @test occursin("ab", sprint(showerror, rev_err))
+        @test occursin("previous edge", sprint(showerror, rev_err))
+
+        # Unknown ids must not leak a KeyError.
+        @test_throws ArgumentError compile_plan(d, [:nope])
+
+        # Valid chains still compile and run; the first edge's src is not checked.
+        @test compile_plan(d, [:ab, :bc])(1) == 1
+
+        path = joinpath(mktempdir(), "plan.toml")
+        write(path, "start = \"a\"\ntarget = \"c\"\nedges = [\"ab\", \"bc\"]\n")
+        @test load_plan(d, path)(1) == 1
+
+        # Malformed TOML fields must raise ArgumentError, not KeyError/MethodError.
+        write(path, "start = \"x\"\n")
+        err = try
+            load_plan(d, path)
+            nothing
+        catch e
+            e
+        end
+        @test err isa ArgumentError
+        @test occursin("edges", sprint(showerror, err))
+
+        write(path, "start = \"a\"\ntarget = \"c\"\nedges = 5\n")
+        err = try
+            load_plan(d, path)
+            nothing
+        catch e
+            e
+        end
+        @test err isa ArgumentError
+        @test occursin("edges", sprint(showerror, err))
+    end
+
     @testset "renamed example_aoc layout stays hermetic" begin
         # The leftover plans are gitignored, so behaviour alone cannot fail before the fix.
         src = read(joinpath(@__DIR__, "runtests.jl"), String)
