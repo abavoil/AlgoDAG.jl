@@ -51,8 +51,7 @@ function compile_plan(dag::ChoiceDAG, ids::AbstractVector{EdgeId})
 end
 
 function _plan_field(data, path, key, ::Type{T}) where {T}
-    haskey(data, key) ||
-        throw(ArgumentError("plan $path is missing required field $key"))
+    haskey(data, key) || throw(ArgumentError("plan $path is missing required field $key"))
     value = data[key]
     value isa T ||
         throw(ArgumentError("plan $path field $key must be $T, got $(typeof(value))"))
