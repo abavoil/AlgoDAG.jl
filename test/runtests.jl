@@ -956,5 +956,57 @@ using .StandInBenchmarkTools
         end
     end
 
+    @testset "issue #63 JET compat is bounded" begin
+        project = TOML.parsefile(joinpath(@__DIR__, "..", "Project.toml"))
+        jet_compat = project["compat"]["JET"]
+        # Only these three spellings are implemented below. Reject anything
+        # else — notably Pkg's comma union — instead of guessing its meaning:
+        # a wrong guess is exactly the regression #63 exists to prevent.
+        supported =
+            occursin(r"^\s*[\d.]+\s*-\s*[\d.]+\s*$", jet_compat) ||
+            occursin(r"^\s*>=\s*[\d.]+\s*$", jet_compat) ||
+            occursin(r"^\s*[\d.]+\s*$", jet_compat)
+        @test supported || "unsupported compat syntax for the JET guard: extend _admits"
+
+        # Pkg is not in the test sandbox, so the compat range must be evaluated
+        # by hand: a bare "a" means >=a, <next segment; "a - b" means >=a,
+        # <b with its last segment bumped; ">=a" has no upper bound.
+        function _upper(s::AbstractString)::VersionNumber
+            parts = split(strip(s), ".")
+            numbers = parse.(Int, parts)
+            numbers[end] += 1
+            return VersionNumber(join(numbers, "."))
+        end
+        function _admits(compat::AbstractString, version::VersionNumber)::Bool
+            s = strip(compat)
+            if occursin(" - ", s)
+                lo, hi = strip.(split(s, " - "; limit = 2))
+                return VersionNumber(lo) <= version < _upper(hi)
+            elseif startswith(s, ">=")
+                return VersionNumber(strip(s[3:end])) <= version
+            end
+            return VersionNumber(s) <= version < _upper(s)
+        end
+
+        # Pin the evaluator itself: it must judge semantics, not just syntax.
+        for (compat, v0137, v10) in [
+            ("0.9 - 0", true, false),
+            ("0.13", true, false),
+            ("0.9 - 0.14", true, false),
+            ("0.9 - 0.12", false, false),
+            ("0.9", false, false),
+            (">=0.9", true, true),
+            ("1", false, true),
+        ]
+            @test _admits(compat, v"0.13.7") == v0137
+            @test _admits(compat, v"1.0.0") == v10
+        end
+
+        if supported
+            @test _admits(jet_compat, v"0.13.7")
+            @test !_admits(jet_compat, v"1.0.0")
+        end
+    end
+
     Aqua.test_all(AlgoDAG)
 end
