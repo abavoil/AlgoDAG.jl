@@ -22,7 +22,11 @@ makedocs(;
             "Mixed precision" => "example_mixed_precision.md",
             "Self tuning of AlgoDAG.jl" => "example_self_tuning.md",
         ],
-        "Reference" => ["API" => "api.md", "Guarantees" => "guarantees.md"],
+        "Reference" => [
+            "API" => "api.md",
+            "Guarantees" => "guarantees.md",
+            "Mathematics and references" => "mathematics.md",
+        ],
         "For AI agents" => "for_ai_agents.md",
     ],
 )
