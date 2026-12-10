@@ -638,5 +638,17 @@ using .StandInBenchmarkTools
         @test !haskey(get(project, "deps", Dict()), "JET")
     end
 
+    @testset "for_ai_agents API list and plan_path convention" begin
+        doc = read(joinpath(@__DIR__, "..", "docs", "src", "for_ai_agents.md"), String)
+        api = match(r"## API at a glance\n+```text\n(.*?)```"s, doc)
+        @test api !== nothing
+        block = api === nothing ? "" : api[1]
+        for name in names(AlgoDAG)
+            name === :AlgoDAG && continue  # module name, not an export
+            @test occursin(String(name), block)
+        end
+        @test !occursin("plan_path = \"plans/", doc)
+    end
+
     Aqua.test_all(AlgoDAG)
 end
