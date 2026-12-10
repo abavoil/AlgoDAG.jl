@@ -24,11 +24,12 @@ On the seeded 500-line input it returns **97684** / **108276**, taking roughly *
 
 ## 2. Proposed blocks of code
 
-An average developer — human or LLM — can usually think of several alternatives per step. Expand any block to see candidates AlgoDAG can compare; each is a valid `ChoiceEdge` implementation.
+An average developer — human or LLM — can usually think of several alternatives per step. Expand any block to see candidates AlgoDAG can compare. These are **reference signatures**, not standalone scripts: the runnable, verified bodies live in [`examples/example_aoc/example_aoc.jl`](https://github.com/abavoil/AlgoDAG.jl/blob/main/examples/example_aoc/example_aoc.jl), where each candidate is registered as a `ChoiceEdge`.
 
 ### Parsing three ways
 
 ```julia
+# Reference signatures — full bodies in examples/example_aoc/example_aoc.jl
 parse_broadcast(lines) = [parse.(Int, split(l)) for l in lines]  # convenient, allocates
 parse_split(lines)     # preallocated vectors + parse.(Int, split(line))
 parse_manual(lines)    # codeunits + byte loop, no split, no intermediate strings
@@ -37,8 +38,13 @@ parse_manual(lines)    # codeunits + byte loop, no split, no intermediate string
 ### Sorting five ways
 
 ```julia
-sort_builtin((l1, l2))   = (sort(l1), sort(l2))
-sort_inplace!((l1, l2))  = (sort!(l1), sort!(l2); (l1, l2))  # mutates=true
+# Reference signatures — helpers and full bodies in examples/example_aoc/example_aoc.jl
+sort_builtin((l1, l2)) = (sort(l1), sort(l2))
+function sort_inplace!((l1, l2))  # mutates=true
+    sort!(l1)
+    sort!(l2)
+    return (l1, l2)
+end
 sort_merge((l1, l2))     = (mergesort(l1), mergesort(l2))     # hand-written
 sort_quick((l1, l2))     = (quicksort!(copy(l1)), quicksort!(copy(l2)))
 sort_insertion((l1, l2)) = (insertionsort!(copy(l1)), insertionsort!(copy(l2)))
@@ -55,6 +61,7 @@ p1_zip((l1, l2))       = sum(((a, b),) -> abs(a - b), zip(l1, l2))
 ### Part 2: five paths over different representations
 
 ```julia
+# Reference signatures — full bodies in examples/example_aoc/example_aoc.jl
 # After sorting: histogram, run-length, or a direct zero-allocation scan.
 hist_dict((l1, l2))        # Dict counts
 hist_rle((l1, l2))         # Vector of (value, count) runs
@@ -102,7 +109,7 @@ flowchart LR
     n2 -- " 11.5 μs  <br/>8.1 kB (6)" --> n3
 ```
 
-17 edges: two parsers, five sorters, three part-1 kernels and five part-2 paths. The small `day00` example uses the same idea with nine edges and the classic AoC sample (answers 11 and 31).
+17 edges: two parsers, five sorters, three part-1 kernels, two histogram transitions and five part-2 kernels. The small `day00` example uses the same idea with nine edges and the classic AoC sample (answers 11 and 31).
 
 ## 4. LLM-intensive search
 
