@@ -1,10 +1,23 @@
-.PHONY: test fmt docs day00 example_aoc mixed-precision self-tuning-example examples self-tune check release
+FMT_ENV := tmp/fmt-env
+
+.PHONY: test fmt-env fmt fmt-check docs day00 example_aoc mixed-precision self-tuning-example examples self-tune check release
 
 test:
 	julia --project=. -e 'using Pkg; Pkg.test()'
 
-fmt:
-	julia -e 'using Pkg; Pkg.activate(; temp=true); Pkg.add("JuliaFormatter"); using JuliaFormatter; format(["src", "test", "examples", "scripts", "docs/make.jl"]; overwrite=true)'
+# Cached scratch env for JuliaFormatter: warm runs reuse tmp/fmt-env/Manifest.toml
+# instead of re-resolving the tree. It is gitignored and never a package dependency.
+fmt-env:
+	@mkdir -p $(FMT_ENV)
+	@test -f $(FMT_ENV)/Project.toml || printf 'name = "AlgoDAGFmtEnv"\nuuid = "00000000-0000-0000-0000-000000000077"\nversion = "0.1.0"\n\n[deps]\nJuliaFormatter = "98e50ef6-434e-11e9-1051-2b60c6c9e899"\n' > $(FMT_ENV)/Project.toml
+	julia --project=$(FMT_ENV) -e 'using Pkg; Pkg.instantiate()' || { echo "ERROR: could not prepare $(FMT_ENV) with JuliaFormatter; refusing to skip the formatter gate" >&2; exit 1; }
+
+fmt: fmt-env
+	julia --project=$(FMT_ENV) scripts/check_format.jl --fix
+
+# Same scope and read-only mode as CI's `fast` job; names files on failure.
+fmt-check: fmt-env
+	julia --project=$(FMT_ENV) scripts/check_format.jl
 
 docs:
 	julia --project=docs -e 'using Pkg; Pkg.instantiate()'
@@ -27,7 +40,7 @@ examples: day00 example_aoc mixed-precision self-tuning-example
 self-tune:
 	julia --project=. scripts/self_tune.jl
 
-check: test docs examples self-tune
+check: test docs examples self-tune fmt-check
 
 # Runs every gate, re-applies AlgoDAG to itself, then tags and publishes the release.
 # No default version: a stale one would downgrade Project.toml before tagging.
