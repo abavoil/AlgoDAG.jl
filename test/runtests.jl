@@ -1193,5 +1193,52 @@ using .StandInBenchmarkTools
         end
     end
 
+    @testset "issue #77: the formatter gate is wired into make check" begin
+        root = joinpath(@__DIR__, "..")
+        makefile = read(joinpath(root, "Makefile"), String)
+
+        # CI's `fast` job fails on formatting; the local gate must catch the same thing.
+        check_line = match(r"^check:\s*(.*)$"m, makefile)
+        @test check_line !== nothing
+        @test "fmt-check" in split(check_line === nothing ? "" : check_line[1])
+        @test occursin("fmt-check:", makefile)
+
+        # The gate checks exactly the tracked Julia files CI sees, read-only, and its
+        # failure output must name files and give the fix command.
+        gate = joinpath(root, "scripts", "check_format.jl")
+        @test isfile(gate)
+        gate_src = isfile(gate) ? read(gate, String) : ""
+        @test occursin("JuliaFormatter", gate_src)
+        @test occursin("Cmd([\"git\", \"ls-files\", \"-z\"])", gate_src)
+        @test !occursin("\"*.jl\"", gate_src)  # no hand-written extension list
+        @test occursin("is_formattable_file", gate_src)
+        @test occursin("isfile(path) || continue", gate_src)  # unstaged deletion
+        @test occursin("format(files; overwrite = FIX, ignore = String[])", gate_src)
+        @test occursin("src/AlgoDAG.jl", gate_src)
+        @test occursin("Base.pkgversion(JuliaFormatter)", gate_src)
+        @test occursin("make fmt", gate_src)
+        @test occursin("not formatted", gate_src)
+
+        # The formatter must live in a gitignored scratch env, not the package deps.
+        @test occursin("tmp/fmt-env", makefile)
+        ignored = read(joinpath(root, ".gitignore"), String)
+        @test occursin("/tmp/", ignored)
+        project = TOML.parsefile(joinpath(root, "Project.toml"))
+        @test !("JuliaFormatter" in keys(get(project, "deps", Dict())))
+
+        # Scope comes from git, never from glob patterns (which are not root-anchored).
+        fmt_config = TOML.parsefile(joinpath(root, ".JuliaFormatter.toml"))
+        @test !haskey(fmt_config, "ignore")
+
+        # CI resolves JuliaFormatter with the package's `2` compat; the scratch env
+        # matches that compat but refreshes at most once per day, printing the version.
+        @test occursin("Pkg.add(\"JuliaFormatter\")", makefile)
+        @test occursin("Pkg.update(\"JuliaFormatter\")", makefile)
+        @test occursin("JuliaFormatter = \"2\"", makefile)
+        @test occursin(".refresh-stamp", makefile)
+        @test occursin("date +%F", makefile)
+        @test get(get(project, "compat", Dict()), "JuliaFormatter", "") == "2"
+    end
+
     Aqua.test_all(AlgoDAG)
 end
