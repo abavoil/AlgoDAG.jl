@@ -20,7 +20,7 @@ A stricter mode is planned: nodes will be able to declare an expected representa
 1. `expected_test` is checked at the target node.
 2. Saved plans reference known edge ids and chain from `start` to the declared target; `load_plan` rejects broken chains.
 3. Loaded plans are type-stable — enforced with `JET.@test_opt` in the test suite.
-4. `mutates=true` edges are verified and benchmarked on fresh copies, and compiled plans deepcopy the input before each mutating edge, so execution matches tuning and input data is not corrupted.
+4. `mutates=true` edges are verified and benchmarked on fresh copies, and compiled plans deepcopy the input before each mutating edge, so execution matches tuning and input data is not corrupted. Execution has zero dispatch; mutating edges pay one deepcopy.
 5. Input determinism is the caller's responsibility: `tune_dag!` never seeds or advances the global RNG.
 6. Diagnostics are strictly opt-in. `scripts/diagnose.jl` is a standalone CLI that loads JET in a throwaway environment; it adds no runtime dependency and never changes `tune_dag!` or compiled-plan behaviour.
 7. Exactly tied measured times are resolved by bytes, then allocations, then EdgeId, in the shortest-path DP and in Pareto ordering. Only exact equality is a tie: near-equal times still favour the faster edge, and a saved plan is the way to pin that choice.
