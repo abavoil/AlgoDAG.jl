@@ -861,13 +861,14 @@ using .StandInBenchmarkTools
             max_pareto = 2,
             seconds_per_edge = 0.001,
         )
-        uncapped = tune_dag!(
+        uncapped_elapsed = @elapsed uncapped = tune_dag!(
             dag,
             Symbol("n", n),
             0;
             max_pareto = typemax(Int),
             seconds_per_edge = 0.001,
         )
+        @test uncapped_elapsed < 60
         min_bytes = minimum(p -> p.bytes, uncapped.pareto)
         @test any(p -> p.bytes == min_bytes, capped.pareto)
         min_allocs = minimum(p -> p.allocs, uncapped.pareto)
