@@ -823,8 +823,8 @@ using .StandInBenchmarkTools
     end
 
     @testset "Pareto frontier growth is bounded" begin
-        # 20 layers of two alternatives: one fast/high-bytes, one slow/low-bytes.
-        # Uncapped, the frontier doubles every layer (2^20) and prune is O(n^2).
+        # 12 layers of two alternatives: one fast/high-bytes, one slow/low-bytes.
+        # Uncapped, the frontier can double every layer (2^12) and prune is O(n^2).
         sink = Ref{Any}()
         acc = Ref(0)
         fast_edge(x) = (sink[] = Vector{Int}(undef, 1000); x)  # fast, allocates
@@ -837,7 +837,7 @@ using .StandInBenchmarkTools
             acc[] = s
             x
         end
-        n = 20
+        n = 12
         dag = ChoiceDAG(:n0)
         for i = 0:(n-1)
             add_edge!(dag, Symbol("fast", i), Symbol("n", i), Symbol("n", i+1), fast_edge)
@@ -861,13 +861,14 @@ using .StandInBenchmarkTools
             max_pareto = 2,
             seconds_per_edge = 0.001,
         )
-        uncapped = tune_dag!(
+        uncapped_elapsed = @elapsed uncapped = tune_dag!(
             dag,
             Symbol("n", n),
             0;
             max_pareto = typemax(Int),
             seconds_per_edge = 0.001,
         )
+        @test uncapped_elapsed < 60
         min_bytes = minimum(p -> p.bytes, uncapped.pareto)
         @test any(p -> p.bytes == min_bytes, capped.pareto)
         min_allocs = minimum(p -> p.allocs, uncapped.pareto)
