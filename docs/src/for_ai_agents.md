@@ -70,9 +70,16 @@ tune_dag!(dag, target::NodeId, real_input;
       plan_path=nothing, test_input=nothing, expected_test=nothing,
       seconds_per_edge=0.05, verify_all_edges=true,
       equivalent=semantic_equal, rtol=1e-8, atol=1e-10,
-      type_warning=:warn, max_pareto=32)::TuneResult
+      type_warning=:warn, max_pareto=32, time_tol=0.01)::TuneResult
     Verifies on test_input, times edges, solves the shortest path, computes the
     time/bytes/allocations Pareto frontier, and optionally writes a TOML plan.
+    Near-ties within `time_tol` are resolved by bytes, allocations, step count,
+    then edge ids.
+
+semantic_equal(a, b; rtol=1e-8, atol=1e-10) -> Bool
+    Semantic equality: equal numeric values agree across types, floats use
+    rtol/atol, containers compare recursively, Bool != number, NaN == NaN,
+    missing == missing. Default relation for tune_dag! verification.
 
 struct ParetoOption
     path::Vector{EdgeId}; time::Float64; bytes::Int; allocs::Int
