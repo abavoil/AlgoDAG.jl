@@ -7,9 +7,9 @@ Main entry points: `ChoiceDAG`/`add_edge!` build the graph, `tune_dag!` verifies
 """
 module AlgoDAG
 
-using Chairmarks
-using Graphs
-using TOML
+using Chairmarks: @b
+import Graphs
+import TOML
 
 include("equivalence.jl")
 include("graph.jl")

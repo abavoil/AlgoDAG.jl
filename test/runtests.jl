@@ -1287,5 +1287,21 @@ using .StandInBenchmarkTools
         @test occursin("make fmt-check", agents)
     end
 
+    @testset "issue #98: core module imports are explicit" begin
+        src = read(joinpath(@__DIR__, "..", "src", "AlgoDAG.jl"), String)
+        lines = strip.(collect(eachline(IOBuffer(src))))
+
+        # src/ only uses Graphs.* and TOML.* qualified names, so the modules
+        # themselves belong in scope explicitly, not every exported name.
+        @test "import Graphs" in lines
+        @test "import TOML" in lines
+        @test !("using Graphs" in lines)
+        @test !("using TOML" in lines)
+
+        # @b is the only Chairmarks name used in src/, so import just that name.
+        @test "using Chairmarks: @b" in lines
+        @test !("using Chairmarks" in lines)
+    end
+
     Aqua.test_all(AlgoDAG)
 end
