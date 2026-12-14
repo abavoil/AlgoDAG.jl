@@ -17,7 +17,7 @@ A stricter mode is deferred and not yet implemented: nodes will be able to decla
 
 ## Other guarantees
 
-1. `expected_test` is checked at the target node.
+1. `expected_test` is checked at the target node, but only when the verification pass runs — that is, when `verify_all_edges=true` (the default) and `test_input` is supplied. With `verify_all_edges=false`, `expected_test` is not checked even if you pass `test_input`; when verification does run, `expected_test` still requires `test_input`.
 2. Saved plans reference known edge ids and chain from `start` to the declared target; `load_plan` rejects broken chains.
 3. Loaded plans are type-stable — enforced with `JET.@test_opt` in the test suite.
 4. `mutates=true` edges are verified and benchmarked on fresh copies, and compiled plans deepcopy the input before each mutating edge, so execution matches tuning and input data is not corrupted. Execution has zero dispatch; mutating edges pay one deepcopy.
