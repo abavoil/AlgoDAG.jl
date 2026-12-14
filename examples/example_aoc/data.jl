@@ -1,4 +1,4 @@
-module Example1Data
+module ExampleAOCData
 
 using Random
 
@@ -37,4 +37,4 @@ if abspath(PROGRAM_FILE) == @__FILE__
     write_data(joinpath(@__DIR__, "data"))
 end
 
-end # module Example1Data
+end # module ExampleAOCData
