@@ -1,7 +1,10 @@
 # Bounded regression for issues #12 and #60: 20 layers, two alternatives each.
 # Even layers trade time for bytes, odd layers trade time for allocations, and
 # costs differ per layer. The uncapped frontier grows quadratically with depth
-# ((layers / 2 + 1)^2) instead of collapsing to `layers + 1`, so capping is real.
+# instead of collapsing to `layers + 1`, so capping is real. With the default
+# time_tol=0.01, tolerant pruning keeps extra options, so layers=20 prints
+# uncapped=179; the pure quadratic (layers / 2 + 1)^2 = 121 appears only with
+# time_tol=0.0. Default output ends in `capped=4 cap=4 uncapped=179`.
 # Run: julia --project=. benchmark/pareto_growth.jl
 using AlgoDAG
 
