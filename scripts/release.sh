@@ -4,6 +4,17 @@ set -euo pipefail
 VERSION="${1:?usage: bash scripts/release.sh VERSION}"
 cd "$(dirname "$0")/.."
 
+# Preflight guards run before any verification or version edit.
+branch="$(git rev-parse --abbrev-ref HEAD)"
+if [ "$branch" != "main" ]; then
+  echo "error: releases must be cut from main (current branch: $branch)" >&2
+  exit 1
+fi
+if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
+  echo "error: tag v$VERSION already exists" >&2
+  exit 1
+fi
+
 julia --project=. -e 'using Pkg; Pkg.test()'
 julia --project=. scripts/self_tune.jl
 
