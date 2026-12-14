@@ -23,8 +23,8 @@ GitHub Issues and their native statuses remain the source of truth; `ROADMAP.md`
 ## Architecture
 
 - **State-aware nodes**: a node is `(value, representation)`. Keep `:pairs` (unsorted) and `:sorted` separate — collapsing them breaks DP optimal substructure.
-- **Layout**: `src/AlgoDAG.jl` (exports), `src/graph.jl`, `src/equivalence.jl`, `src/tune.jl`, `src/compile.jl`, `test/runtests.jl`, `examples/<name>/` (one folder per example, with its own `data/` and `plans/`), `scripts/plans/`. See `examples/README.md`.
-- **Deps**: Chairmarks, Graphs, Preferences (unused), TOML + Test (stdlib). Manage with `Pkg`; never hand-edit manifests. `Manifest.toml` is gitignored — `Pkg` resolves per Julia version. Test extras: Aqua, JET.
+- **Layout**: `src/AlgoDAG.jl` (exports), `src/graph.jl`, `src/equivalence.jl`, `src/tune.jl`, `src/compile.jl`, `src/visualize.jl` (Mermaid rendering), `src/report.jl` (markdown reports), `test/runtests.jl`, `examples/<name>/` (one folder per example, with its own `data/` and `plans/`), `scripts/plans/`. See `examples/README.md`.
+- **Deps**: Chairmarks, Graphs, TOML (stdlib). Manage with `Pkg`; never hand-edit manifests. `Manifest.toml` is gitignored — `Pkg` resolves per Julia version. Test extras: Aqua, JET, Test (stdlib).
 
 ## Hard boundaries
 

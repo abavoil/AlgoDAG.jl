@@ -1398,6 +1398,50 @@ using .StandInBenchmarkTools
         @test occursin("make fmt-check", agents)
     end
 
+    @testset "issue #101: repository guidance matches current sources" begin
+        root = dirname(@__DIR__)
+        read_text(rel...) = read(joinpath(root, rel...), String)
+        agents = read_text("AGENTS.md")
+        roadmap = read_text("ROADMAP.md")
+        deps = read_text("DEPS_NOTES.md")
+        data = read_text("examples", "example_aoc", "data.jl")
+        example = read_text("examples", "example_aoc", "example_aoc.jl")
+
+        # AGENTS.md lists only real dependencies and the full source layout.
+        @test !occursin("Preferences", agents)
+        @test occursin("src/visualize.jl", agents)
+        @test occursin("src/report.jl", agents)
+
+        # Each `##` section body, up to the next heading, in ROADMAP.md.
+        chunks = split(roadmap, "\n## ")
+        section(title) = begin
+            i = findfirst(c -> startswith(c, title * "\n"), chunks)
+            i === nothing ? "" : chunks[i]
+        end
+        todo, doing, done = section("TODO"), section("DOING"), section("DONE")
+
+        # Implemented work is recorded as done, not left in TODO, and the
+        # example folder / docs paths use their current names.
+        @test !occursin("example1", roadmap)
+        @test !occursin("docs/src/usecases.md", roadmap)
+        for name in ("to_mermaid", "scripts/diagnose.jl", "Graphs.bfs_tree")
+            @test !occursin(name, todo)
+            @test occursin(name, done)
+        end
+        @test !occursin("Bake the self-tune winner", doing)
+        @test occursin("saves and validates a plan", doing)
+
+        # DEPS_NOTES.md points at the repo, not a removed guide, and names the
+        # diagnose script's actual imports (no TOML).
+        @test !occursin("user-supplied implementation guide", deps)
+        @test !occursin("`Profile`, `InteractiveUtils`, `TOML`", deps)
+
+        # The AoC example's data module carries the example's current name.
+        @test occursin("module ExampleAOCData", data)
+        @test !occursin("Example1Data", data)
+        @test occursin("using .ExampleAOCData", example)
+    end
+
     @testset "issue #98: core module imports are explicit" begin
         src = read(joinpath(@__DIR__, "..", "src", "AlgoDAG.jl"), String)
         lines = strip.(collect(eachline(IOBuffer(src))))

@@ -4,7 +4,7 @@ using Test
 using Random
 
 include("data.jl")
-using .Example1Data
+using .ExampleAOCData
 
 # ---------------------------------------------------------------------------
 # Iteration 1: the beginner solution. Correct, but deliberately not optimal:
