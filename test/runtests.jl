@@ -1132,6 +1132,17 @@ using .StandInBenchmarkTools
             @test occursin(String(name), block)
         end
         @test !occursin("plan_path = \"plans/", doc)
+
+        # Bare-name coverage is too weak: a keyword can disappear from the
+        # recipe while every exported name still appears. Pin the tune_dag!
+        # snapshot to its keywords in src/tune.jl (issue #94).
+        tune_entry = match(r"^[ \t]*tune_dag!\(.*?(?=^\S|\z)"ms, block)
+        @test tune_entry !== nothing
+        @test tune_entry !== nothing && occursin("time_tol=0.01", tune_entry.match)
+
+        # semantic_equal needs its own entry with the documented signature,
+        # not just the `equivalent=semantic_equal` mention in tune_dag!.
+        @test occursin(r"^semantic_equal\(a, b; rtol=1e-8, atol=1e-10\)"m, block)
     end
 
     @testset "issue #61 documentation accuracy" begin
