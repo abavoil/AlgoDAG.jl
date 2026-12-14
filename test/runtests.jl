@@ -564,7 +564,7 @@ using .StandInBenchmarkTools
         @test sum(counts) == 17
         src = read(joinpath(root, "examples", "example_aoc", "example_aoc.jl"), String)
         @test count(
-            l -> startswith(l, "add_edge!(dag,"),
+            l -> startswith(l, "AlgoDAG.add_edge!(dag,"),
             collect(eachline(IOBuffer(src))),
         ) == 17
 
@@ -627,7 +627,7 @@ using .StandInBenchmarkTools
         @test sum(dcounts) == 9
         dsrc = read(joinpath(root, "examples", "day00", "day00.jl"), String)
         @test count(
-            l -> startswith(l, "add_edge!(dag,"),
+            l -> startswith(l, "AlgoDAG.add_edge!(dag,"),
             collect(eachline(IOBuffer(dsrc))),
         ) == 9
     end
