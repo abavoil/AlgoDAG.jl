@@ -194,7 +194,7 @@ Verify alternatives on `test_input`, benchmark every relevant edge, solve the fa
 
 Keywords:
 - `test_input`: value fed to the alternatives for verification; defaults to `nothing`, which skips verification entirely — disagreeing alternatives then pass silently.
-- `expected_test`: optional expected value checked at `target` during verification; requires `test_input`.
+- `expected_test`: optional expected value checked at `target` during verification; requires `test_input`. This check runs only when verification runs — that is, when `verify_all_edges=true` (the default) and `test_input` is supplied. With `verify_all_edges=false`, `expected_test` is not checked even if `test_input` is provided.
 - `plan_path`: TOML path to save the winning plan; `nothing` (default) saves nothing.
 - `seconds_per_edge`: Chairmarks time budget per edge in seconds (default `0.05`).
 - `verify_all_edges`: run the verification pass (default `true`); `false` compares no alternatives even when `test_input` is supplied.
@@ -207,7 +207,7 @@ Verification uses [`semantic_equal`](@ref) by default: equal values of different
 
 # Throws
 
-`ArgumentError` if the DAG contains a cycle, if `target` is missing or unreachable from `start`, or if no timed path reaches it; if `type_warning` is not `:warn`, `:error` or `:none`, `max_pareto < 1`, or `time_tol < 0`; if `expected_test` is passed without `test_input`; or if verification fails — an alternative disagrees on `test_input`, the target differs from `expected_test`, or representation drift is configured as `type_warning = :error`.
+`ArgumentError` if the DAG contains a cycle, if `target` is missing or unreachable from `start`, or if no timed path reaches it; if `type_warning` is not `:warn`, `:error` or `:none`, `max_pareto < 1`, or `time_tol < 0`; if `expected_test` is passed without `test_input`; or if verification fails — an alternative disagrees on `test_input`, the target differs from `expected_test`, or representation drift is configured as `type_warning = :error`. These verification checks, including the `expected_test` comparison, run only when `verify_all_edges=true` and `test_input` is supplied.
 
 ```julia
 dag = ChoiceDAG(:lines)
