@@ -97,7 +97,7 @@ function backtrack_reverse(x)
 end
 
 function work_dag(n::Int)
-    d = ChoiceDAG(:s0)
+    d = AlgoDAG.ChoiceDAG(:s0)
     for i = 1:n
         AlgoDAG.add_edge!(d, Symbol(:w, i), Symbol(:s, i - 1), Symbol(:s, i), identity)
     end
@@ -106,7 +106,7 @@ end
 
 work_times(n::Int) = Dict{EdgeId,Float64}(Symbol(:w, i) => 0.001i for i = 1:n)
 
-meta = ChoiceDAG(:work)
+meta = AlgoDAG.ChoiceDAG(:work)
 AlgoDAG.add_edge!(meta, :topo_graph, :work, :order, topo_graph)
 AlgoDAG.add_edge!(meta, :topo_dfs, :work, :order, topo_dfs)
 AlgoDAG.add_edge!(meta, :topo_idx, :work, :order, topo_idx)
@@ -140,6 +140,6 @@ println("Winning internal path: ", res.path)
 println("Default plan (near-ties resolved): ", AlgoDAG.best_plan(res))
 println("Lowest-memory option: ", AlgoDAG.best_plan(res; criterion = :memory))
 
-const SELF_PLAN = load_plan(meta, plan_path)
+const SELF_PLAN = AlgoDAG.load_plan(meta, plan_path)
 @test SELF_PLAN(real_input) == [Symbol(:w, i) for i = 1:50]
 println("Saved plan: ", plan_path)

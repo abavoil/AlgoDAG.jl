@@ -564,7 +564,7 @@ using .StandInBenchmarkTools
         @test sum(counts) == 17
         src = read(joinpath(root, "examples", "example_aoc", "example_aoc.jl"), String)
         @test count(
-            l -> startswith(l, "add_edge!(dag,"),
+            l -> startswith(l, "AlgoDAG.add_edge!(dag,"),
             collect(eachline(IOBuffer(src))),
         ) == 17
 
@@ -627,7 +627,7 @@ using .StandInBenchmarkTools
         @test sum(dcounts) == 9
         dsrc = read(joinpath(root, "examples", "day00", "day00.jl"), String)
         @test count(
-            l -> startswith(l, "add_edge!(dag,"),
+            l -> startswith(l, "AlgoDAG.add_edge!(dag,"),
             collect(eachline(IOBuffer(dsrc))),
         ) == 9
     end
@@ -1312,6 +1312,25 @@ using .StandInBenchmarkTools
         # @b is the only Chairmarks name used in src/, so import just that name.
         @test "using Chairmarks: @b" in lines
         @test !("using Chairmarks" in lines)
+    end
+
+    @testset "issue #93: standalone examples qualify AlgoDAG API calls" begin
+        root = dirname(@__DIR__)
+        scripts = [
+            joinpath(root, "examples", "day00", "day00.jl"),
+            joinpath(root, "examples", "example_aoc", "example_aoc.jl"),
+            joinpath(root, "scripts", "self_tune.jl"),
+        ]
+        # A startup.jl that loads Graphs/Chairmarks makes bare exports such as
+        # add_edge! ambiguous in standalone scripts. Every AlgoDAG call must be
+        # module-qualified, as in mixed_precision.jl and self_tuning.jl.
+        # The negative lookbehind ignores already-qualified (`AlgoDAG.*`) calls
+        # and Graphs.add_edge!; the trailing `(` skips comment mentions.
+        call = r"(?<![\w.])(?:add_edge!|ChoiceDAG|load_plan|report_markdown)\("
+        for path in scripts
+            src = read(path, String)
+            @test isempty(collect(eachmatch(call, src)))  # $(basename(path))
+        end
     end
 
     Aqua.test_all(AlgoDAG)
