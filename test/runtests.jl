@@ -1433,5 +1433,118 @@ using .StandInBenchmarkTools
         end
     end
 
+    @testset "issue #99: untested edge branches" begin
+        @testset "best_plan falls back to res.path without Pareto options" begin
+            # TuneResult is immutable, so build one with an empty frontier directly.
+            empty_pareto = TuneResult(
+                [:a, :b],
+                2e-6,
+                Dict(:a => 1e-6, :b => 1e-6),
+                Dict(:a => 1, :b => 1),
+                Dict(:a => 8, :b => 8),
+                ParetoOption[],
+                :y,
+                nothing,
+            )
+            @test isempty(empty_pareto.pareto)
+            @test best_plan(empty_pareto) == [:a, :b]
+            @test best_plan(empty_pareto; criterion = :memory) == [:a, :b]
+            @test best_plan(empty_pareto; criterion = :allocations) == [:a, :b]
+            @test isempty(best_plan(empty_pareto; criterion = :pareto))
+        end
+
+        @testset "report_markdown reports n/a for zero or non-finite tuned time" begin
+            dag = ChoiceDAG(:x)
+            add_edge!(dag, :step, :x, :y, identity)
+            beginner = (time = 1e-3, allocs = 10, bytes = 100)
+            # estimated_time drives the speedup; timings still render the Mermaid edge.
+            for t in (0.0, Inf, NaN)
+                res = TuneResult(
+                    [:step],
+                    t,
+                    Dict(:step => 1e-6),
+                    Dict(:step => 0),
+                    Dict(:step => 0),
+                    ParetoOption[],
+                    :y,
+                    nothing,
+                )
+                report = report_markdown(res, beginner; dag)
+                @test occursin("Speedup: n/a (tuned time is zero or non-finite)", report)
+                @test !occursin("x faster", report)
+            end
+            # Positive control: n/a is specific to the fallback, not a constant.
+            res = TuneResult(
+                [:step],
+                1e-6,
+                Dict(:step => 1e-6),
+                Dict(:step => 0),
+                Dict(:step => 0),
+                ParetoOption[],
+                :y,
+                nothing,
+            )
+            report = report_markdown(res, beginner; dag)
+            @test occursin("Speedup: 1000.0x faster", report)
+            @test !occursin("n/a", report)
+        end
+
+        @testset "semantic_equal container mismatches and complex tolerance" begin
+            @test !semantic_equal([1, 2], [1, 2, 3])
+            @test !semantic_equal([1, 2], reshape([1, 2], 1, 2))  # axes differ
+            @test !semantic_equal((1, 2), (1, 2, 3))
+            @test !semantic_equal((a = 1,), (b = 1,))
+            @test !semantic_equal((a = 1, b = 2), (a = 1,))
+            @test !semantic_equal(Dict(:a => 1), Dict(:a => 1, :b => 2))
+            @test !semantic_equal(Dict(:a => 1), Dict(:b => 1))
+            # Equal shapes still compare recursively (guard against vacuous passes).
+            @test semantic_equal([1, 2], [1.0, 2.0])
+            @test semantic_equal((a = 1,), (a = 1.0,))
+            @test semantic_equal(Dict(:a => 1), Dict(:a => 1.0))
+            # Complex <: Number, not AbstractFloat: exact ==, no rtol/atol.
+            @test semantic_equal(1 + 1im, 1 + 1im)
+            @test !semantic_equal(1 + 1im, 1 + 1im + 1e-12im)
+        end
+
+        @testset "load_plan rejects wrong-typed fields" begin
+            d = ChoiceDAG(:a)
+            add_edge!(d, :ab, :a, :b, identity)
+            add_edge!(d, :bc, :b, :c, identity)
+            function bad_plan_error(fields::String)
+                path = joinpath(mktempdir(), "bad.toml")
+                write(path, fields)
+                err = try
+                    load_plan(d, path)
+                    nothing
+                catch e
+                    e
+                end
+                @test err isa ArgumentError
+                return sprint(showerror, err)
+            end
+            # edges must be a vector of strings, not a vector of integers.
+            msg = bad_plan_error("start = \"a\"\ntarget = \"c\"\nedges = [1, 2]\n")
+            @test occursin("field edges must contain strings", msg)
+            # A mixed vector fails the same way.
+            msg = bad_plan_error("start = \"a\"\ntarget = \"c\"\nedges = [\"ab\", 2]\n")
+            @test occursin("field edges must contain strings", msg)
+            # target and start must be strings, not integers.
+            msg = bad_plan_error("start = \"a\"\ntarget = 1\nedges = [\"ab\", \"bc\"]\n")
+            @test occursin("field target must be AbstractString", msg)
+            msg = bad_plan_error("start = 1\ntarget = \"c\"\nedges = [\"ab\", \"bc\"]\n")
+            @test occursin("field start must be AbstractString", msg)
+        end
+
+        @testset "mutating compiled plan is type-stable" begin
+            dag = ChoiceDAG(:x)
+            add_edge!(dag, :s, :x, :y, sort!; mutates = true)
+            plan = compile_plan(dag, [:s])
+            v = [3, 1, 2]
+            @test_opt plan(v)
+            @test plan(v) == [1, 2, 3]
+            @test v == [3, 1, 2]  # the deepcopy barrier protects the caller
+        end
+    end
+
     Aqua.test_all(AlgoDAG)
 end
