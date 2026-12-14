@@ -375,6 +375,106 @@ using .StandInBenchmarkTools
         )
     end
 
+    @testset "tune_dag! validation and verification branches (#96)" begin
+        # Invalid option values are rejected before any graph work is done.
+        dag = ChoiceDAG(:x)
+        add_edge!(dag, :only, :x, :y, _FixedEdge(1e-6, 16, 1))
+        invalid_options = (
+            ((; type_warning = :bogus), "type_warning"),
+            ((; max_pareto = 0), "max_pareto"),
+        )
+        for (kwargs, name) in invalid_options
+            err = try
+                tune_dag!(dag, :y, [1]; seconds_per_edge = 0.001, kwargs...)
+                nothing
+            catch e
+                e
+            end
+            @test err isa ArgumentError
+            @test occursin(name, sprint(showerror, err))
+        end
+
+        # A target must be a known node, and reachable from the start node.
+        missing_err = try
+            tune_dag!(dag, :absent, [1]; seconds_per_edge = 0.001)
+            nothing
+        catch e
+            e
+        end
+        @test missing_err isa ArgumentError
+        @test occursin("not in the DAG", sprint(showerror, missing_err))
+
+        detached = ChoiceDAG(:x)
+        add_edge!(detached, :ab, :a, :b, identity)  # :b exists but :x cannot reach it
+        unreachable_err = try
+            tune_dag!(detached, :b, [1]; seconds_per_edge = 0.001)
+            nothing
+        catch e
+            e
+        end
+        @test unreachable_err isa ArgumentError
+        @test occursin("unreachable", sprint(showerror, unreachable_err))
+
+        # A non-finite measured time leaves the best distance at Inf.
+        stalled = ChoiceDAG(:x)
+        add_edge!(stalled, :never, :x, :y, _FixedEdge(Inf, 0, 0))
+        no_path_err = try
+            tune_dag!(stalled, :y, [1]; seconds_per_edge = 0.001)
+            nothing
+        catch e
+            e
+        end
+        @test no_path_err isa ArgumentError
+        @test occursin("no timed path", sprint(showerror, no_path_err))
+
+        # `equivalent` replaces semantic_equal during verification, for better or worse.
+        disagree = ChoiceDAG(:x)
+        add_edge!(disagree, :id, :x, :y, identity)
+        add_edge!(disagree, :bump, :x, :y, x -> x .+ 1)
+        calls = Ref(0)
+        strict(a, b) = (calls[] += 1; false)
+        @test_throws ArgumentError tune_dag!(
+            disagree,
+            :y,
+            [1, 2];
+            test_input = [1, 2],
+            equivalent = strict,
+            seconds_per_edge = 0.001,
+        )
+        @test calls[] > 0
+        permissive = tune_dag!(
+            disagree,
+            :y,
+            [1, 2];
+            test_input = [1, 2],
+            equivalent = (a, b) -> true,
+            seconds_per_edge = 0.001,
+        )
+        @test permissive isa TuneResult
+
+        # `verify_all_edges=false` skips both alternatives and expected_test.
+        skipped = Ref(0)
+        skip_equivalent(a, b) = (skipped[] += 1; false)
+        res = tune_dag!(
+            disagree,
+            :y,
+            [1, 2];
+            test_input = [1, 2],
+            expected_test = [99],
+            verify_all_edges = false,
+            equivalent = skip_equivalent,
+            seconds_per_edge = 0.001,
+        )
+        @test res isa TuneResult
+        @test skipped[] == 0
+
+        # The deprecated alias keeps its documented depwarn call. Runtime depwarn
+        # can be disabled by Julia's JLOptions, so assert the emitted message in source.
+        source = read(joinpath(@__DIR__, "..", "src", "tune.jl"), String)
+        @test occursin("Base.depwarn(", source)
+        @test occursin("`AlgoDAG.tune!` is deprecated; use `tune_dag!` instead", source)
+    end
+
     @testset "tune and plan roundtrip" begin
         slow(x) = (sum(rand(1000)); x)  # RNG side effect keeps the work from being optimized away
         dag = ChoiceDAG(:x)
