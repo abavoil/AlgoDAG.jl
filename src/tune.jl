@@ -253,17 +253,18 @@ function tune_dag!(
         @warn msg
         return
     end
-    is_acyclic(dag) ||
+    g = _graph(dag)
+    _is_acyclic(g) ||
         throw(ArgumentError("DAG contains a cycle; tune_dag! requires an acyclic graph"))
     haskey(dag.node_idx, target) ||
         throw(ArgumentError("target node $target is not in the DAG"))
 
-    from_start = _reachable_from(dag, dag.start)
-    to_target = _can_reach(dag, target)
+    from_start = _reachable_from(g, dag, dag.start)
+    to_target = _can_reach(g, dag, target)
     relevant = intersect(from_start, to_target)
     target in relevant ||
         throw(ArgumentError("target $target is unreachable from $(dag.start)"))
-    topo = _topo_order(dag, relevant)
+    topo = _topo_order(g, dag, relevant)
 
     # Verify every alternative agrees on the test input before spending time benchmarking.
     if verify_all_edges && test_input !== nothing
