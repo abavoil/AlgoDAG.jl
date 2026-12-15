@@ -14,7 +14,12 @@ _barrier(fn::F) where {F} = x -> fn(deepcopy(x))
 _compiled_fn(e::ChoiceEdge) = e.mutates ? _barrier(e.fn) : e.fn
 
 # `start === nothing` leaves the first edge's src unchecked (compile_plan has no start).
-function _validate_chain(dag, ids, context, start)
+function _validate_chain(
+    dag::ChoiceDAG,
+    ids::AbstractVector{EdgeId},
+    context::AbstractString,
+    start::Union{Nothing,NodeId},
+)
     cur = start
     for id in ids
         haskey(dag.edges, id) ||
@@ -50,12 +55,17 @@ function compile_plan(dag::ChoiceDAG, ids::AbstractVector{EdgeId})
     return CompiledPlan(Tuple(_compiled_fn(dag.edges[id]) for id in ids))
 end
 
-function _plan_field(data, path, key, ::Type{T}) where {T}
+function _plan_field(
+    data::AbstractDict,
+    path::AbstractString,
+    key::AbstractString,
+    ::Type{T},
+) where {T}
     haskey(data, key) || throw(ArgumentError("plan $path is missing required field $key"))
     value = data[key]
     value isa T ||
         throw(ArgumentError("plan $path field $key must be $T, got $(typeof(value))"))
-    return value
+    return value::T
 end
 
 """    load_plan(dag, plan_path) -> CompiledPlan
@@ -73,10 +83,15 @@ Throws `ArgumentError` when a required field is missing or has the wrong type (i
 """
 function load_plan(dag::ChoiceDAG, plan_path::AbstractString)
     data = TOML.parsefile(plan_path)
-    edges = _plan_field(data, plan_path, "edges", AbstractVector)
-    all(s -> s isa AbstractString, edges) ||
-        throw(ArgumentError("plan $plan_path field edges must contain strings"))
-    ids = Symbol[Symbol(String(s)) for s in edges]
+    raw_edges = _plan_field(data, plan_path, "edges", AbstractVector)
+    # Narrow each element into a concrete Symbol vector instead of letting
+    # TOML's `Any`-typed values propagate through a comprehension.
+    ids = EdgeId[]
+    for s in raw_edges
+        s isa AbstractString ||
+            throw(ArgumentError("plan $plan_path field edges must contain strings"))
+        push!(ids, Symbol(String(s)))
+    end
     target = Symbol(String(_plan_field(data, plan_path, "target", AbstractString)))
     saved_start = String(_plan_field(data, plan_path, "start", AbstractString))
     saved_start == String(dag.start) || throw(
