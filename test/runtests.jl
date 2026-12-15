@@ -320,6 +320,35 @@ using .StandInBenchmarkTools
         @test AlgoDAG._can_reach(dag, :orphan_dst) == Set([:orphan_src, :orphan_dst])
     end
 
+    @testset "tune_dag! builds the Graphs representation once per call" begin
+        # Behavioural: the graph-accepting helpers exist and agree with the
+        # dag-accepting wrappers, so reusing a prebuilt graph changes no results.
+        dag = ChoiceDAG(:start)
+        add_edge!(dag, :connected, :start, :mid, identity)
+        add_edge!(dag, :orphan, :orphan_src, :orphan_dst, identity)
+        g = AlgoDAG._graph(dag)
+        @test AlgoDAG._is_acyclic(g)
+        @test AlgoDAG._reachable_from(g, dag, :start) ==
+              AlgoDAG._reachable_from(dag, :start)
+        @test AlgoDAG._can_reach(g, dag, :mid) == AlgoDAG._can_reach(dag, :mid)
+        relevant = AlgoDAG._reachable_from(dag, :start)
+        @test AlgoDAG._topo_order(g, dag, relevant) == AlgoDAG._topo_order(dag, relevant)
+
+        # Structural: tune_dag! builds the graph once and passes it to every check.
+        # Like the "delegates to Graphs.bfs_tree" test above, behaviour alone
+        # cannot prove the four graph rebuilds are gone, so inspect the source.
+        src = read(joinpath(@__DIR__, "..", "src", "tune.jl"), String)
+        @test occursin("g = _graph(dag)", src)
+        for call in (
+            "is_acyclic(dag)",
+            "_reachable_from(dag, ",
+            "_can_reach(dag, ",
+            "_topo_order(dag, ",
+        )
+            @test !occursin(call, src)
+        end
+    end
+
     @testset "measure_edge" begin
         m = measure_edge(identity, [1, 2, 3]; mutates = false, seconds = 0.01)
         @test m.time > 0

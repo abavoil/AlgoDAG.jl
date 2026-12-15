@@ -92,6 +92,8 @@ function _graph(dag::ChoiceDAG)
     return g
 end
 
+_is_acyclic(g) = !Graphs.is_cyclic(g)
+
 """    is_acyclic(dag) -> Bool
 
 Check the DAG invariant with `Graphs.is_cyclic`.
@@ -102,7 +104,7 @@ add_edge!(dag, :ab, :a, :b, identity)
 is_acyclic(dag)  # true
 ```
 """
-is_acyclic(dag::ChoiceDAG) = !Graphs.is_cyclic(_graph(dag))
+is_acyclic(dag::ChoiceDAG) = _is_acyclic(_graph(dag))
 
 # bfs_tree keeps every vertex of g, even unreachable ones; only the root and
 # tree-edge destinations are actually reached.
@@ -113,23 +115,22 @@ function _reached_nodes(dag::ChoiceDAG, tree, root::Int)
     )
 end
 
-function _reachable_from(dag::ChoiceDAG, start::NodeId)
-    return _reached_nodes(
-        dag,
-        Graphs.bfs_tree(_graph(dag), dag.node_idx[start]),
-        dag.node_idx[start],
-    )
+_reachable_from(dag::ChoiceDAG, start::NodeId) = _reachable_from(_graph(dag), dag, start)
+function _reachable_from(g, dag::ChoiceDAG, start::NodeId)
+    return _reached_nodes(dag, Graphs.bfs_tree(g, dag.node_idx[start]), dag.node_idx[start])
 end
 
-function _can_reach(dag::ChoiceDAG, target::NodeId)
+_can_reach(dag::ChoiceDAG, target::NodeId) = _can_reach(_graph(dag), dag, target)
+function _can_reach(g, dag::ChoiceDAG, target::NodeId)
     return _reached_nodes(
         dag,
-        Graphs.bfs_tree(_graph(dag), dag.node_idx[target]; dir = :in),
+        Graphs.bfs_tree(g, dag.node_idx[target]; dir = :in),
         dag.node_idx[target],
     )
 end
 
-function _topo_order(dag::ChoiceDAG, relevant::Set{NodeId})
-    order = Graphs.topological_sort_by_dfs(_graph(dag))
+_topo_order(dag::ChoiceDAG, relevant::Set{NodeId}) = _topo_order(_graph(dag), dag, relevant)
+function _topo_order(g, dag::ChoiceDAG, relevant::Set{NodeId})
+    order = Graphs.topological_sort_by_dfs(g)
     return [dag.nodes[i] for i in order if dag.nodes[i] in relevant]
 end
