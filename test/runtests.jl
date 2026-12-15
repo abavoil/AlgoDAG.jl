@@ -649,25 +649,24 @@ using .StandInBenchmarkTools
         @test instantiate !== nothing && render !== nothing && instantiate < render
     end
 
-    @testset "issue #108 docs build ships VitePress defaults explicitly" begin
+    @testset "issue #108 docs build defaults are intentional" begin
         root = dirname(@__DIR__)
 
-        # DocumenterVitepress warns when docs/package.json is absent; ship the
-        # exact default it would substitute so `make docs` needs no substitution.
-        pkgjson = joinpath(root, "docs", "package.json")
-        @test isfile(pkgjson)
-        pkg = isfile(pkgjson) ? read(pkgjson, String) : ""
-        @test occursin("\"devDependencies\"", pkg)
-        @test occursin("\"dependencies\"", pkg)
-        @test occursin("\"vitepress\"", pkg)
+        # No Node dependency manifest is checked in: DocumenterVitepress
+        # substitutes its own default package.json at build time, and that
+        # message is expected rather than a missing-asset defect.
+        @test !isfile(joinpath(root, "docs", "package.json"))
 
-        # The remaining substitution messages (logo/favicon, VitePress config
-        # defaults, local deploy detection) are intentional and documented.
-        makejl = read(joinpath(root, "docs", "make.jl"), String)
-        @test occursin("intentional", lowercase(makejl))
-        contributing = read(joinpath(root, "CONTRIBUTING.md"), String)
-        @test occursin("vitepress", lowercase(contributing))
-        @test occursin("logo", lowercase(contributing))
+        # Every expected build message is documented as intentional, including
+        # the package.json substitution, so contributors can tell it apart
+        # from a real regression.
+        makejl = lowercase(read(joinpath(root, "docs", "make.jl"), String))
+        @test occursin("intentional", makejl)
+        @test occursin("package.json", makejl)
+        contributing = lowercase(read(joinpath(root, "CONTRIBUTING.md"), String))
+        @test occursin("package.json", contributing)
+        @test occursin("vitepress", contributing)
+        @test occursin("logo", contributing)
     end
 
     @testset "docs cross-page anchors resolve" begin
