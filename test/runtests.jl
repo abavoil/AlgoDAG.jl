@@ -649,6 +649,27 @@ using .StandInBenchmarkTools
         @test instantiate !== nothing && render !== nothing && instantiate < render
     end
 
+    @testset "issue #108 docs build ships VitePress defaults explicitly" begin
+        root = dirname(@__DIR__)
+
+        # DocumenterVitepress warns when docs/package.json is absent; ship the
+        # exact default it would substitute so `make docs` needs no substitution.
+        pkgjson = joinpath(root, "docs", "package.json")
+        @test isfile(pkgjson)
+        pkg = isfile(pkgjson) ? read(pkgjson, String) : ""
+        @test occursin("\"devDependencies\"", pkg)
+        @test occursin("\"dependencies\"", pkg)
+        @test occursin("\"vitepress\"", pkg)
+
+        # The remaining substitution messages (logo/favicon, VitePress config
+        # defaults, local deploy detection) are intentional and documented.
+        makejl = read(joinpath(root, "docs", "make.jl"), String)
+        @test occursin("intentional", lowercase(makejl))
+        contributing = read(joinpath(root, "CONTRIBUTING.md"), String)
+        @test occursin("vitepress", lowercase(contributing))
+        @test occursin("logo", lowercase(contributing))
+    end
+
     @testset "docs cross-page anchors resolve" begin
         docsrc = joinpath(dirname(@__DIR__), "docs", "src")
         for f in readdir(docsrc; join = true)
