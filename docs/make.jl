@@ -5,10 +5,10 @@ using DocumenterVitepress
 DocMeta.setdocmeta!(AlgoDAG, :DocTestSetup, :(using AlgoDAG); recursive = true)
 
 # DocumenterVitepress's stock theme and plugins are intentional: this project
-# ships no custom `.vitepress/` overrides, logo or favicon, so the "substituting
-# default" / "skipping replacement" build messages are expected, not a broken
-# setup. `docs/package.json` is checked in with the exact default VitePress
-# dependencies so the build needs no substitution there. See CONTRIBUTING.md.
+# ships no custom `.vitepress/` overrides, logo, favicon or Node manifest. The
+# "substituting default" / "skipping replacement" build messages (including the
+# missing `docs/package.json`) are expected, not a broken setup. See
+# CONTRIBUTING.md for the full list of intentional messages.
 
 makedocs(;
     modules = [AlgoDAG],

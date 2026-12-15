@@ -44,9 +44,10 @@ non-fatal messages from Documenter and DocumenterVitepress:
 - `Did not detect docs/src/.vitepress/... Substituting in the default file` —
   the stock VitePress theme and plugin config are intentional; no local overrides
   are kept.
+- `Did not find docs/package.json ... Substituting default for now` — the
+  project intentionally keeps no Node manifest; DocumenterVitepress supplies its
+  default VitePress dependencies at build time.
 
-The VitePress dependencies are checked in as `docs/package.json`, matching
-DocumenterVitepress's default, so the build does not need to substitute one.
 None of these messages change the deployed site; a failed build or any *other*
 warning is a real regression.
 
