@@ -31,6 +31,26 @@ make check
 julia --project=docs docs/make.jl
 ```
 
+## Building the docs
+
+`make docs` (or `julia --project=docs docs/make.jl`) is expected to print a few
+non-fatal messages from Documenter and DocumenterVitepress:
+
+- `Documenter could not auto-detect the building environment. Skipping deployment.` —
+  a local build has no CI deploy context; deployment runs in CI on merge to `main`.
+- `No logo.png ... Skipping logo replacement` / `No favicon.ico ... Skipping favicon replacement` —
+  the project intentionally ships no custom branding, so the default unbranded
+  navbar and browser tab are used.
+- `Did not detect docs/src/.vitepress/... Substituting in the default file` —
+  the stock VitePress theme and plugin config are intentional; no local overrides
+  are kept.
+- `Did not find docs/package.json ... Substituting default for now` — the
+  project intentionally keeps no Node manifest; DocumenterVitepress supplies its
+  default VitePress dependencies at build time.
+
+None of these messages change the deployed site; a failed build or any *other*
+warning is a real regression.
+
 ## Boundaries
 
 Do not edit `.github/workflows/`, security configuration, or dependency manifests without explicit human approval. Never commit secrets. `main` is protected: no direct pushes.
