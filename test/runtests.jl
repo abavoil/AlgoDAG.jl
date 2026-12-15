@@ -543,6 +543,57 @@ using .StandInBenchmarkTools
         @test_throws ArgumentError load_plan(dag, bad)
     end
 
+    @testset "issue #110: setup/load dispatch findings are refined" begin
+        # A pure inference refactor: behaviour alone cannot fail before the fix,
+        # so pin the dispatch-removing annotations (as the bfs_tree test does)
+        # and bound JET's optimizer report on the load path.
+        src = read(joinpath(@__DIR__, "..", "src", "compile.jl"), String)
+        @test occursin("return value::T", src)
+        @test occursin("ids = EdgeId[]", src)
+        @test occursin("ids::AbstractVector{EdgeId}", src)
+        @test !occursin("all(s -> s isa AbstractString, edges)", src)
+
+        dag = ChoiceDAG(:x)
+        add_edge!(dag, :id, :x, :y, identity)
+        plan_path = joinpath(mktempdir(), "plan.toml")
+        tune_dag!(
+            dag,
+            :y,
+            [1];
+            plan_path = plan_path,
+            test_input = [1],
+            seconds_per_edge = 0.001,
+        )
+
+        # JET restricted to AlgoDAG code: 17 load-path dispatch sites before the
+        # annotations, 9 after (the remainder are inherent: compile_plan's
+        # heterogeneous Function tuple and TOML's abstract array/string values).
+        # `target_modules` excludes stdlib recursion so the bound is stable.
+        r = JET.report_opt(load_plan, (ChoiceDAG, String); target_modules = (AlgoDAG,))
+        @test length(JET.get_reports(r)) <= 10
+        data = Dict{String,Any}("edges" => ["id"], "target" => "y", "start" => "x")
+        JET.@test_opt target_modules = (AlgoDAG,) AlgoDAG._plan_field(
+            data,
+            "plan.toml",
+            "edges",
+            Vector{String},
+        )
+
+        # Behaviour is preserved: wrong types are still rejected, and a saved
+        # plan still loads and runs.
+        @test_throws ArgumentError AlgoDAG._plan_field(data, "p", "edges", Int)
+        @test load_plan(dag, plan_path)([1]) == [1]
+
+        # The hot path is untouched: the loaded plan stays inferred and
+        # allocation-free on top of the existing @test_opt gate.
+        plan = load_plan(dag, plan_path)
+        x = [1]
+        plan(x)
+        @test @inferred(plan(x)) == [1]
+        @test @allocated(plan(x)) == 0
+        @test_opt plan(x)
+    end
+
     @testset "TuneResult show prints a sorted bottleneck table" begin
         shown = TuneResult(
             [:slow, :fast],
